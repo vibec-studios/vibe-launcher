@@ -72,5 +72,6 @@
   "rail.forward": "Suivant",
   "rail.no_account": "Non connecté",
   "rail.add_account": "Ajouter un compte Microsoft",
-  "rail.manage_accounts": "Gérer les comptes"
+  "rail.manage_accounts": "Gérer les comptes",
+  "support.button": "Assistance"
 }

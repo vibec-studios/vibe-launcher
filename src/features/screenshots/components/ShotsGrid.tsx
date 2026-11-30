@@ -3,6 +3,7 @@ import type { Screenshot } from "@/lib/types";
 import { Skeleton } from "@/components/ui";
 import { GAP, type Row } from "../layout";
 import { Tile } from "./ShotTile";
+import type { PickEvent } from "../hooks/useShotSelection";
 
 export function ShotsSkeleton({ cols }: { cols: number }) {
   return (
@@ -29,6 +30,8 @@ export function ShotsGrid({
   onOpen,
   onDelete,
   onShare,
+  sel,
+  onPick,
 }: {
   rows: Row[];
   v: Virtualizer<HTMLDivElement, Element>;
@@ -38,6 +41,8 @@ export function ShotsGrid({
   onOpen: (s: Screenshot) => void;
   onDelete: (s: Screenshot) => void;
   onShare?: (s: Screenshot) => void;
+  sel: Set<string>;
+  onPick: (s: Screenshot, e: PickEvent) => void;
 }) {
   return (
     <div className="relative w-full" style={{ height: v.getTotalSize() }}>
@@ -61,6 +66,9 @@ export function ShotsGrid({
                     onOpen={onOpen}
                     onDelete={onDelete}
                     onShare={onShare}
+                    selected={sel.has(s.path)}
+                    selecting={sel.size > 0}
+                    onPick={onPick}
                   />
                 ))}
                 {Array.from({ length: cols - row.items.length }, (_, n) => (

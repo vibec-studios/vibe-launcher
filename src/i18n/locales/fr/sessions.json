@@ -10,6 +10,7 @@
   "sess.open_instance": "Aller à l'instance",
   "sess.running_n": "{n} sessions",
   "sess.running_title": "Jeux en cours",
+  "sess.none": "Aucune instance en cours",
   "sess.preparing": "Démarrage …",
   "sess.no_account": "Vérification du compte",
   "sess.multi_hint": "Les sessions supplémentaires partagent le même dossier de jeu. Un monde ne peut être ouvert que dans une session ; les réglages sont enregistrés par la dernière session fermée.",

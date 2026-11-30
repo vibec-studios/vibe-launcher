@@ -172,9 +172,7 @@ export function LogsTab({ instance }: { instance: Instance }) {
       {/* Eine Werkzeugzeile: Quelle + Suche links; Stufen-Filter, Diagnose, Umbruch, Hochladen, Mehr rechts */}
       <PageTools>
         <div className="w-[210px] shrink-0 max-[1100px]:w-[170px]">
-          <Select
-            variant="ghost"
-            value={selectValue}
+          <Select value={selectValue}
             onChange={(v) => useLogSource.setState((s) => ({ src: { ...s.src, [id]: v } }))}
             options={sourceOptions}
           />
@@ -225,27 +223,29 @@ export function LogsTab({ instance }: { instance: Instance }) {
         <LogsMoreMenu id={id} runId={runId} lines={lines} liveLines={liveLines} isFile={isFile} crash={crash} reload={() => void file.refetch()} />
       </PageTools>
 
-      {isFile && file.isError ? (
-        <ErrorState error={file.error} onRetry={() => file.refetch()} className="flex-1" />
-      ) : isFile && (file.isLoading || (!fileInfo && !files.data)) ? (
-        <div className="flex flex-1 flex-col gap-1.5 bg-bg px-4 py-3">
-          {Array.from({ length: 14 }, (_, i) => (
-            <Skeleton key={i} className="h-3" style={{ width: `${30 + ((i * 37) % 60)}%` }} />
-          ))}
-        </div>
-      ) : (
-        <LogViewer
-          lines={lines}
-          q={dq}
-          currentIdx={curIdx}
-          wrap={wrap}
-          startAtTop={crash}
-          resetKey={`${source}`}
-          jumpTo={jump}
-          onUpload={upload}
-          emptyText={emptyText}
-        />
-      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line">
+        {isFile && file.isError ? (
+          <ErrorState error={file.error} onRetry={() => file.refetch()} className="flex-1" />
+        ) : isFile && (file.isLoading || (!fileInfo && !files.data)) ? (
+          <div className="flex flex-1 flex-col gap-1.5 bg-bg px-4 py-3">
+            {Array.from({ length: 14 }, (_, i) => (
+              <Skeleton key={i} className="h-3" style={{ width: `${30 + ((i * 37) % 60)}%` }} />
+            ))}
+          </div>
+        ) : (
+          <LogViewer
+            lines={lines}
+            q={dq}
+            currentIdx={curIdx}
+            wrap={wrap}
+            startAtTop={crash}
+            resetKey={`${source}`}
+            jumpTo={jump}
+            onUpload={upload}
+            emptyText={emptyText}
+          />
+        )}
+      </div>
       <DiagnosisDialog
         inst={instance}
         crashReport={game?.crash_report ?? null}

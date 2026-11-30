@@ -7,7 +7,7 @@ export function OnboardingFrame({ label, children }: { label: string; children: 
     <D.Root open>
       <D.Content
         data-vt-protected=""
-        className="fixed inset-0 z-40 flex flex-col bg-bg focus:outline-none"
+        className="vl-onb fixed inset-0 z-40 flex flex-col focus:outline-none"
         aria-describedby={undefined}
         aria-modal="true"
         onEscapeKeyDown={(event) => event.preventDefault()}

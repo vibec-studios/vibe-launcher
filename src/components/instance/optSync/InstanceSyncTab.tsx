@@ -73,17 +73,21 @@ export function InstanceSyncTab({ instance }: { instance: Instance }) {
   return (
     <>
       <SettingsCard title={t("isd.tab.sync")}>
-        <SettingRow title={t("sync.instance.title")} description={t("sync.instance.desc")}>
-          <Switch checked={on} onChange={(v) => void set(v, cur.categories.length ? cur.categories : DEFAULT_ON)} label={t("sync.instance.title")} />
-        </SettingRow>
-        {on && (
-          <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
-            <span className={cn("flex-1 text-[12.5px]", running ? "text-warn" : "text-muted")}>{status}</span>
+        <div className="flex items-center gap-4 px-4 py-4">
+          <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-card", on ? "bg-accent/12 text-accent" : "bg-white/[.05] text-dim")}>
+            <RefreshCcw size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-semibold text-text">{t("sync.instance.title")}</div>
+            <p className={cn("mt-0.5 text-[13px] leading-snug", on && running ? "text-warn" : "text-muted")}>{on && status ? status : t("sync.instance.desc")}</p>
+          </div>
+          {on && (
             <Button size="sm" icon={<RefreshCcw size={13} />} loading={busy === "now" || busy === "set"} disabled={running || !AREAS.some(has)} onClick={() => void syncNow()}>
               {t("sync.now")}
             </Button>
-          </div>
-        )}
+          )}
+          <Switch checked={on} onChange={(v) => void set(v, cur.categories.length ? cur.categories : DEFAULT_ON)} label={t("sync.instance.title")} />
+        </div>
       </SettingsCard>
 
       {on && !!st?.conflicts.length && (
@@ -131,54 +135,56 @@ export function InstanceSyncTab({ instance }: { instance: Instance }) {
         </div>
       )}
 
-      <SettingsCard title={t("sync.group.files")}>
-        {AREAS.map((a) => (
-          <AreaRow
-            key={a}
-            on={has(a)}
-            disabled={!on || busy === "set"}
-            title={t(`sync.area.${a}`)}
-            desc={t(`sync.area.${a}.desc`)}
-            onChange={(v) => void toggle(a, v)}
-            note={
-              a === "resourcepacks" && has(a) && !packSelection(instance.mc_version) ? (
-                <div className="mt-1 text-[12px] text-warn">{t("sync.pre113", { mc: instance.mc_version })}</div>
-              ) : undefined
-            }
-            right={
-              <>
-                {count(a)}
-                {FOLDER_AREAS.includes(a) && (
-                  <IconButton size="sm" variant="ghost" label={t("sync.folder.open")} tip={t("sync.folder.open")} onClick={() => void api.optsyncOpenFolder(a).catch(toast.error)}>
-                    <FolderOpen size={14} />
-                  </IconButton>
-                )}
-              </>
-            }
-          />
-        ))}
-      </SettingsCard>
+      {on && (
+        <>
+          <SettingsCard title={t("sync.group.files")}>
+            {AREAS.map((a) => (
+              <AreaRow
+                key={a}
+                on={has(a)}
+                disabled={!on || busy === "set"}
+                title={t(`sync.area.${a}`)}
+                desc={t(`sync.area.${a}.desc`)}
+                onChange={(v) => void toggle(a, v)}
+                note={
+                  a === "resourcepacks" && has(a) && !packSelection(instance.mc_version) ? (
+                    <div className="mt-1 text-[12px] text-warn">{t("sync.pre113", { mc: instance.mc_version })}</div>
+                  ) : undefined
+                }
+                right={
+                  <>
+                    {count(a)}
+                    {FOLDER_AREAS.includes(a) && (
+                      <IconButton size="sm" variant="ghost" label={t("sync.folder.open")} tip={t("sync.folder.open")} onClick={() => void api.optsyncOpenFolder(a).catch(toast.error)}>
+                        <FolderOpen size={14} />
+                      </IconButton>
+                    )}
+                  </>
+                }
+              />
+            ))}
+          </SettingsCard>
 
-      <SettingsCard title={t("sync.group.options")}>
-        {ALL.map((c) => (
-          <AreaRow
-            key={c}
-            on={has(c)}
-            disabled={!on || busy === "set"}
-            title={t(`optsync.cat.${c}`)}
-            desc={t(`sync.cat.${c}.desc`)}
-            onChange={(v) => void toggle(c, v)}
-            right={info?.counts[c] ? <span className="text-[12px] tabular-nums text-dim">{info.counts[c]}</span> : undefined}
-          />
-        ))}
-        {on && (
-          <SettingRow title={t("sync.master_hint")} description={t("sync.master_hint.desc")}>
-            <Button size="sm" icon={<Upload size={13} />} loading={busy === "capture"} disabled={running || !cur.categories.length} onClick={() => void capture()}>
-              {t("optsync.capture_this")}
-            </Button>
-          </SettingRow>
-        )}
-      </SettingsCard>
+          <SettingsCard title={t("sync.group.options")}>
+            {ALL.map((c) => (
+              <AreaRow
+                key={c}
+                on={has(c)}
+                disabled={!on || busy === "set"}
+                title={t(`optsync.cat.${c}`)}
+                desc={t(`sync.cat.${c}.desc`)}
+                onChange={(v) => void toggle(c, v)}
+                right={info?.counts[c] ? <span className="text-[12px] tabular-nums text-dim">{info.counts[c]}</span> : undefined}
+              />
+            ))}
+            <SettingRow title={t("sync.master_hint")} description={t("sync.master_hint.desc")} className="border-t">
+              <Button size="sm" icon={<Upload size={13} />} loading={busy === "capture"} disabled={running || !cur.categories.length} onClick={() => void capture()}>
+                {t("optsync.capture_this")}
+              </Button>
+            </SettingRow>
+          </SettingsCard>
+        </>
+      )}
 
       <div className="flex items-start gap-2 px-1 text-[12px] leading-relaxed text-dim">
         <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ok" />

@@ -5,14 +5,14 @@ import type { InstanceTab } from "@/app/router";
 import { cn } from "@/components/ui";
 import { useT } from "@/i18n";
 
-export interface SubItem {
-  value: InstanceTab;
+export interface SubItem<V extends string = InstanceTab> {
+  value: V;
   label: string;
   count?: number;
 }
 
-/** Welten | Server als kompakter Segment-Umschalter links in der Werkzeugzeile. */
-export function SubNav({ items, value, onChange }: { items: SubItem[]; value: InstanceTab; onChange: (v: InstanceTab) => void }) {
+/** Unterseiten (z. B. Welten | Server) als kompakter Segment-Umschalter links in der Werkzeugzeile. */
+export function SubNav<V extends string>({ items, value, onChange }: { items: SubItem<V>[]; value: V; onChange: (v: V) => void }) {
   const t = useT();
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-ctl bg-field p-0.5" role="tablist" aria-label={t("ipage.sub.label")}>

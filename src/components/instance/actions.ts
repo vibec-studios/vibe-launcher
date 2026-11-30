@@ -9,8 +9,6 @@ import { confirm, toast } from "@/components/ui";
 import { t } from "@/i18n";
 import { chooseLaunchAccount } from "./AccountConflict";
 
-export const FOLDERS = ["", "mods", "config", "saves", "resourcepacks", "shaderpacks", "screenshots", "logs"] as const;
-
 // ------------------------------------------------------------------ Dialoge, die aus Menüs geöffnet werden
 
 /** Ziel im geführten „Neues Spiel“-Assistenten (Simple-Modus), siehe features/instances/simple/goals.tsx */

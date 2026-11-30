@@ -2,7 +2,6 @@
 // Varianten per localStorage (oder Playwright-Init-Skript):
 //   vl.mock.empty = "1"   -> keine Instanzen (Erststart)
 //   vl.mock.vibe  = "0"   -> Vibe-Hauptschalter aus
-//   vl.mock.panel = "1"   -> Freunde-Panel offen
 //   vl.mock.shots = "empty" -> keine Screenshots, vl.mock.stats = "empty" -> keine Spielzeit
 // Nur für VITE_MOCK=1.
 import type { RecentServer, Settings, World } from "@/lib/types";
@@ -215,7 +214,6 @@ function seedSocial() {
     friends: Object.fromEntries(friends.map((f) => [f.user.id, f])),
     hosts: { [host.id]: host },
     motd: "Neu: Welten hosten jetzt auch für Forge 1.20.1. Viel Spaß beim gemeinsamen Spielen!",
-    panelOpen: flag("vl.mock.panel") === "1",
   });
 }
 let seeded = 0;

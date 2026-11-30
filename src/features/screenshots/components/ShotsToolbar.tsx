@@ -1,6 +1,8 @@
-import { Cloud, FolderOpen, RefreshCw } from "lucide-react";
+import { Cloud, FolderOpen, Images, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
-import { IconButton, PageToolbar, Select, ToolbarMeta, cn, toast } from "@/components/ui";
+import { IconButton, Select, cn, toast } from "@/components/ui";
+import { MetaChip } from "@/components/instance/MetaChip";
+import { PageHead } from "@/components/PageHead";
 import { useT } from "@/i18n";
 import { ALL, route } from "../layout";
 import type { useScreenshots } from "../shots";
@@ -22,20 +24,15 @@ export function ShotsToolbar({
 }) {
   const t = useT();
   const nav = route.useNavigate();
-  // Werkzeugleiste wie in der Bibliothek: Filter links, Anzahl als Einordnung, Aktionen rechts
   return (
-    <div className="shrink-0 px-6 pb-1 pt-4">
-      <PageToolbar
+    <div className="flex shrink-0 flex-col gap-4 px-6 pb-1 pt-4">
+      <PageHead
+        title={<h1>{t("nav.screenshots")}</h1>}
+        chips={q.data && count > 0 && <MetaChip icon={<Images size={13} />}>{t(count === 1 ? "shots.count_one" : "shots.count", { n: count.toLocaleString() })}</MetaChip>}
         actions={
           <>
-            {q.data && count > 0 && <ToolbarMeta>{t(count === 1 ? "shots.count_one" : "shots.count", { n: count.toLocaleString() })}</ToolbarMeta>}
             {instance && (
-              <IconButton
-                label={t("common.open_folder")}
-                tip
-                variant="ghost"
-                onClick={() => api.instanceOpenFolder(instance, "screenshots").catch((e) => toast.error(e))}
-              >
+              <IconButton label={t("common.open_folder")} tip variant="ghost" onClick={() => api.instanceOpenFolder(instance, "screenshots").catch((e) => toast.error(e))}>
                 <FolderOpen size={16} />
               </IconButton>
             )}
@@ -49,15 +46,10 @@ export function ShotsToolbar({
             </IconButton>
           </>
         }
-      >
-        <div data-tour="gallery-filter" className="w-[240px] min-w-[160px] shrink">
-          <Select<string>
-            value={instance ?? ALL}
-            onChange={(v) => nav({ search: { instance: v === ALL ? undefined : v }, replace: true })}
-            options={filterOptions}
-          />
-        </div>
-      </PageToolbar>
+      />
+      <div data-tour="gallery-filter" className="w-[260px] min-w-[160px]">
+        <Select<string> value={instance ?? ALL} onChange={(v) => nav({ search: { instance: v === ALL ? undefined : v }, replace: true })} options={filterOptions} />
+      </div>
     </div>
   );
 }

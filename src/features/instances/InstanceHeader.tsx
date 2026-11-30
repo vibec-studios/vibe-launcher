@@ -3,52 +3,38 @@
 // Seltene Aktionen (Ordner, Duplizieren, Export, Teilen, Verknüpfung, Icon, Farbe, Gruppe, Reparieren, Löschen)
 // liegen gesammelt im „Mehr“-Menü.
 import { useNavigate } from "@tanstack/react-router";
-import { Box, Clock, MoreHorizontal, Package, Settings, Timer } from "lucide-react";
+import { Clock, MoreHorizontal, Settings, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { DropdownMenu, IconButton, Skeleton, cn } from "@/components/ui";
 import { InstanceIcon } from "@/components/instance/InstanceIcon";
 import { StatusHint } from "@/components/instance/InstanceCard";
 import { InstanceDropdownContent } from "@/components/instance/InstanceMenu";
 import { PlayButton } from "@/components/instance/PlayButton";
+import { MetaChip } from "@/components/instance/MetaChip";
 import { resetIcon, setIcon, setInstanceIcon } from "@/components/instance/actions";
 import { IconPopover } from "@/components/instance/blocks/IconPopover";
 import { useT } from "@/i18n";
 import { useSimple } from "@/lib/mode";
 import { Term } from "@/features/help/glossary/Term";
 import { AutofixButton } from "@/features/content/AutoFix";
-import { formatDuration, formatRelative, loaderNames } from "@/lib/format";
+import { formatDuration, formatRelative, loaderColors, loaderNames } from "@/lib/format";
 import type { Instance } from "@/lib/types";
 import { bedrockLine } from "@/features/bedrock/parts";
 import { instanceLoaderText, useCustomLoaders } from "@/features/customloaders/api";
 import { InstanceLoaderIcon } from "@/features/customloaders/LoaderBadge";
+import { ResumeItems, useResume } from "./page/resume";
 
 export const pageX = "px-6";
 
-function Meta({ icon, children, title }: { icon: ReactNode; children: ReactNode; title?: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap" title={title}>
-      <span className="shrink-0 text-dim">{icon}</span>
-      <span className="truncate">{children}</span>
-    </span>
-  );
-}
-
-/** Meta-Zeile mit Symbolen: Loader + Version · Spielzeit · zuletzt gespielt · Modpack · Status. */
+/** Meta-Zeile als Chips: Loader + Version · Spielzeit · zuletzt gespielt · Status. */
 function MetaLine({ instance: i }: { instance: Instance }) {
   const t = useT();
   const simple = useSimple();
-  const src = i.source;
   const packs = useCustomLoaders().data;
   const loader = i.custom_loader ? instanceLoaderText(i, packs) : i.loader.kind === "vanilla" ? "Vanilla" : `${loaderNames[i.loader.kind]}${i.loader.version ? ` ${i.loader.version}` : ""}`;
-  const packVersion = src?.version_name ?? "";
-  const pack = src
-    ? !src.name || src.name === i.name
-      ? t("ipage.meta.modpack", { version: packVersion }).trim()
-      : t("ipage.meta.modpack_named", { name: src.name, version: packVersion }).trim()
-    : null;
   return (
-    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted">
-      <Meta icon={i.custom_loader ? <InstanceLoaderIcon instance={i} size={15} /> : <Box size={15} />}>
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-muted">
+      <MetaChip icon={i.custom_loader ? <InstanceLoaderIcon instance={i} size={14} /> : <span className="h-2 w-2 rounded-dot" style={{ background: loaderColors[i.loader.kind] }} />}>
         {i.bedrock ? (
           `${bedrockLine(i, t)} · ${t(i.bedrock.profile === "shared" ? "bedrock.profile.shared" : "bedrock.profile.isolated")}`
         ) : (
@@ -57,20 +43,15 @@ function MetaLine({ instance: i }: { instance: Instance }) {
             {` · Minecraft ${i.mc_version}`}
           </>
         )}
-      </Meta>
-      {i.play_time_secs >= 60 && <Meta icon={<Timer size={15} />}>{t("inst.meta.played", { time: formatDuration(i.play_time_secs) })}</Meta>}
-      <Meta icon={<Clock size={15} />}>
+      </MetaChip>
+      {i.play_time_secs >= 60 && <MetaChip icon={<Timer size={13} />}>{t("inst.meta.played", { time: formatDuration(i.play_time_secs) })}</MetaChip>}
+      <MetaChip icon={<Clock size={13} />}>
         {!i.last_played
           ? t("inst.never_played")
           : Date.now() - i.last_played < 60_000
             ? t("ipage.meta.last_now")
             : t("inst.meta.last", { when: formatRelative(i.last_played) })}
-      </Meta>
-      {pack && (
-        <Meta icon={<Package size={15} />} title={src?.name ?? undefined}>
-          {pack}
-        </Meta>
-      )}
+      </MetaChip>
       <span className="flex items-center whitespace-nowrap empty:hidden">
         <StatusHint instance={i} />
       </span>
@@ -83,6 +64,7 @@ export function InstanceHeader({
   accent,
   tabs,
   notices,
+  aside,
   badge,
   settingsActive,
   onSettings,
@@ -91,6 +73,7 @@ export function InstanceHeader({
   accent: string;
   tabs: ReactNode;
   notices?: ReactNode;
+  aside?: ReactNode;
   /** Kleine Statussymbole neben dem Namen */
   badge?: ReactNode;
   settingsActive?: boolean;
@@ -99,6 +82,7 @@ export function InstanceHeader({
   const t = useT();
   const nav = useNavigate();
   const simple = useSimple();
+  const resume = useResume(instance);
   return (
     <header className="shrink-0">
       {/* Kopfblock: großes Icon, Name, Meta-Zeile; rechts Spielen, Einstellungen, Mehr */}
@@ -126,7 +110,7 @@ export function InstanceHeader({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span data-tour="instance-play" className="inline-flex">
-            <PlayButton instance={instance} size="lg" />
+            <PlayButton instance={instance} size="lg" extra={resume.any ? <ResumeItems instance={instance} worlds={resume.worlds} servers={resume.servers} /> : undefined} />
           </span>
           {/* Simple: „Probleme beheben“ direkt im Kopf statt Logs/Dateien */}
           {simple && <AutofixButton req={{ instanceId: instance.id }} variant="ghost" size="md" className="h-11" />}
@@ -145,7 +129,10 @@ export function InstanceHeader({
         </div>
       </div>
       {/* Tab-Leiste mit klarer Trennung zum Inhalt; darunter Hinweise mit Text */}
-      <div className={cn(pageX, "border-b border-line")}>{tabs}</div>
+      <div className={cn(pageX, "flex min-h-11 items-center gap-4")}>
+        <div className="shrink-0">{tabs}</div>
+        {aside && <div className="ml-auto min-w-0">{aside}</div>}
+      </div>
       {notices}
     </header>
   );
@@ -164,7 +151,7 @@ export function HeaderSkeleton() {
         <Skeleton className="h-11 w-11" />
         <Skeleton className="h-11 w-11" />
       </div>
-      <div className={cn(pageX, "flex h-11 items-center gap-6 border-b border-line")}>
+      <div className={cn(pageX, "flex h-11 items-center gap-6")}>
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} className="h-3.5 w-16" />
         ))}

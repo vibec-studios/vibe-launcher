@@ -1,4 +1,4 @@
-import { AppWindow, ChevronRight, FileArchive, FolderOpen } from "lucide-react";
+import { AppWindow, FileArchive, FolderOpen } from "lucide-react";
 import { useT } from "@/i18n";
 import type { ImportMode } from "./importStore";
 
@@ -11,20 +11,21 @@ const sources = [
 export function ImportSources({ onSelect }: { onSelect: (mode: ImportMode) => void }) {
   const t = useT();
   return (
-    <div data-tour="import-mode" className="grid min-w-0 gap-3">
+    <div data-tour="import-mode" className="grid min-w-0 grid-cols-3 gap-3 max-[760px]:grid-cols-1">
       {sources.map(({ mode, icon: Icon }) => (
         <button
           key={mode}
           type="button"
           onClick={() => onSelect(mode)}
-          className="group flex w-full min-w-0 items-center gap-4 rounded-card border border-line bg-surface px-4 py-4 text-left transition-colors hover:border-accent/60 hover:bg-surface2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="vl-scard-body group flex min-w-0 flex-col items-start gap-4 rounded-card bg-surface p-5 text-left transition-colors hover:bg-surface2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-ctl bg-surface3 text-accent"><Icon size={22} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-semibold text-text">{t(`import.source.${mode}`)}</span>
-            <span className="mt-0.5 block text-[14px] text-muted">{t(`import.source.${mode}.desc`)}</span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-card bg-accent/12 text-accent transition-transform duration-150 group-hover:scale-105">
+            <Icon size={24} />
           </span>
-          <ChevronRight size={18} className="shrink-0 text-muted group-hover:text-accent" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[15px] font-semibold text-text">{t(`import.source.${mode}`)}</span>
+            <span className="mt-1 text-[13px] leading-snug text-muted">{t(`import.source.${mode}.desc`)}</span>
+          </span>
         </button>
       ))}
     </div>

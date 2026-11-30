@@ -93,6 +93,7 @@
   "cp.new.unavailable": "indisponível",
   "cp.new.after": "{name} será instalado depois de criar",
   "isd.version.configure": "Escolha uma nova versão",
+  "isd.more_options": "Opções avançadas",
   "isd.version.current": "Instalada agora",
   "isd.version.target": "Selecionada"
 }

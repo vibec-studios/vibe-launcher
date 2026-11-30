@@ -2,12 +2,12 @@
 // Klick öffnet, Rechtsklick = Aktionsmenü, Spielen-Knopf erscheint beim Hover über dem Bild.
 import { memo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpCircle, Download } from "lucide-react";
+import { ArrowUpCircle, Clock, Download, Timer } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Instance } from "@/lib/types";
 import { AnimatedNumber, ContextMenu, Progress, cn } from "@/components/ui";
 
-import { formatDuration, formatRelative, instanceAccent, loaderNames } from "@/lib/format";
+import { formatDuration, formatRelative, instanceAccent, loaderColors, loaderNames } from "@/lib/format";
 import { BedrockTag } from "@/features/bedrock/parts";
 import { useT } from "@/i18n";
 import { InstanceIcon, PixelBlock, useInstanceArt } from "./InstanceIcon";
@@ -97,11 +97,24 @@ function UpdatesBadge({ id }: { id: string }) {
   const { data } = useQuery({ queryKey: ["update-counts"], queryFn: api.contentUpdateCounts, staleTime: 60_000, refetchInterval: 120_000 });
   const n = data?.[id] ?? 0;
   if (!n) return null;
+  const label = n === 1 ? t("instances.updates_badge_1") : t("instances.updates_badge", { n });
   return (
-    <span className="vl-badge absolute right-2 top-2 inline-flex h-6 items-center gap-1 rounded-pill bg-black/70 px-2 text-[12px] font-medium text-accent">
-      <ArrowUpCircle size={12} />
-      {n === 1 ? t("instances.updates_badge_1") : t("instances.updates_badge", { n })}
+    <span title={label} aria-label={label} className="vl-badge vl-inst-update absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-pill bg-black/55 text-accent">
+      <ArrowUpCircle size={13} />
     </span>
+  );
+}
+
+function HoverInfo({ instance: i }: { instance: Instance }) {
+  const t = useT();
+  const last = i.last_played ? formatRelative(i.last_played) : t("inst.never_played");
+  return (
+    <div className="vl-inst-hover pointer-events-none absolute inset-x-0 bottom-0 flex h-1/2 items-end px-2.5 pb-2.5 pr-12 text-[11.5px] font-medium leading-tight text-white/90">
+      <span className="truncate">
+        {last}
+        {i.play_time_secs >= 60 && <span className="text-white/60"> · {formatDuration(i.play_time_secs)}</span>}
+      </span>
+    </div>
   );
 }
 
@@ -116,11 +129,11 @@ function IconArea({ instance: i, accent }: { instance: Instance; accent: string 
         loading="lazy"
         decoding="async"
         onError={onError}
-        className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]"
+        className="vl-inst-media absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]"
       />
     );
   return (
-    <div className="vl-inst-art absolute inset-0 grid place-items-center bg-surface2" style={{ background: art ? backgroundCss(art.bg, accent) : undefined }}>
+    <div className="vl-inst-art vl-inst-media absolute inset-0 grid place-items-center bg-surface2" style={{ background: art ? backgroundCss(art.bg, accent) : undefined }}>
       {art ? <BlockArt design={art.design} accent={accent} size={88} cover /> : <PixelBlock color={accent} size={60} />}
     </div>
   );
@@ -144,16 +157,17 @@ export const InstanceCard = memo(function InstanceCard({ instance: i, onOpen }: 
         style={accentVars(accent)}
         data-part="instance-tile"
         className={cn(
-          "vl-card vl-inst-card group relative flex min-w-0 flex-col rounded-panel p-1.5 text-left transition-colors duration-100",
-          "hover:bg-white/[.04] data-[state=open]:bg-white/[.04]",
+          "vl-inst-card group relative flex min-w-0 flex-col rounded-panel p-1.5 text-left transition-colors duration-100",
+          "data-[state=open]:bg-white/[.04]",
         )}
       >
         <div className="vl-zoom relative aspect-[4/3] overflow-hidden rounded-card bg-surface2">
           <IconArea instance={i} accent={accent} />
+          <HoverInfo instance={i} />
           <RunningBadge id={i.id} />
           <NotInstalledBadge instance={i} />
           <UpdatesBadge id={i.id} />
-          <div className="absolute bottom-2 right-2 translate-y-1 opacity-0 transition-[opacity,transform] duration-150 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100">
+          <div className="absolute bottom-2 right-2 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
             <PlayButton instance={i} size="icon" />
           </div>
           <CardProgress id={i.id} />
@@ -164,7 +178,12 @@ export const InstanceCard = memo(function InstanceCard({ instance: i, onOpen }: 
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
             {/* Version bleibt ganz lesbar, ein Status dahinter kürzt sich zuerst */}
-            {i.bedrock ? <BedrockTag instance={i} /> : i.custom_loader ? <CustomLoaderLine instance={i} suffix={i.mc_version} /> : <span className="shrink-0">{loaderLine(i)}</span>}
+            {i.bedrock ? <BedrockTag instance={i} /> : i.custom_loader ? <CustomLoaderLine instance={i} suffix={i.mc_version} /> : (
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-dot" style={{ background: loaderColors[i.loader.kind] }} />
+                {loaderLine(i)}
+              </span>
+            )}
             <StatusDot instance={i} />
           </div>
         </div>
@@ -210,24 +229,8 @@ export function InstanceCardSkeleton() {
   );
 }
 
-/** Spalten der Listenansicht (Zeilen und Kopfzeile teilen sich das Raster; Container-Query auf dem Listen-Wrapper). */
-export const listCols =
-  "grid min-w-0 grid-cols-[32px_minmax(0,1fr)_36px] items-center gap-3 px-2 @min-[640px]:grid-cols-[32px_minmax(0,1fr)_150px_36px] @min-[860px]:grid-cols-[32px_minmax(0,1fr)_150px_130px_90px_36px]";
-
-/** Spaltenköpfe der Listenansicht, damit die Zahlen rechts nicht ohne Bedeutung dastehen. */
-export function InstanceListHeader() {
-  const t = useT();
-  return (
-    <div className={cn(listCols, "h-8 text-[12px] font-medium text-dim")} aria-hidden>
-      <span />
-      <span>{t("instances.col.name")}</span>
-      <span className="hidden @min-[640px]:block">{t("instances.col.version")}</span>
-      <span className="hidden @min-[860px]:block">{t("inst.last_played")}</span>
-      <span className="hidden text-right @min-[860px]:block">{t("inst.play_time")}</span>
-      <span />
-    </div>
-  );
-}
+const listCols =
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_36px] items-center gap-4 px-4 @min-[640px]:grid-cols-[minmax(0,1fr)_130px_36px] @min-[860px]:grid-cols-[minmax(0,1fr)_130px_110px_36px]";
 
 /** Kompakte Zeile der Bibliothek (Listenansicht): Icon, Name, Loader/Version, zuletzt gespielt, Spielzeit, Spielen. */
 export const InstanceListRow = memo(function InstanceListRow({ instance: i, onOpen }: { instance: Instance; onOpen: (i: Instance) => void }) {
@@ -246,28 +249,47 @@ export const InstanceListRow = memo(function InstanceListRow({ instance: i, onOp
           if (!e.repeat) onOpen(i);
         }}
         style={accentVars(accent)}
-        className={cn("group relative h-12 overflow-hidden rounded-ctl transition-colors duration-100 hover:bg-white/[.04] data-[state=open]:bg-white/[.04]", listCols)}
+        className={cn(
+          "group relative h-[54px] overflow-hidden border-t border-line transition-colors duration-100 first:border-t-0 hover:bg-white/[.025] data-[state=open]:bg-white/[.04]",
+          listCols,
+        )}
       >
-        <InstanceIcon icon={i.icon} seed={i.id} accent={accent} size={32} />
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[13.5px] font-semibold text-text">{i.name}</span>
-            <BedrockTag instance={i} />
-            <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] font-normal empty:hidden">
-              <StatusDot instance={i} notInstalled />
-            </span>
-          </div>
-          {/* Zweite Zeile nur, wenn sie etwas sagt: Modpack-Name (wenn anders als der Instanzname) bzw. „Modpack“ */}
-          {i.source && (
-            <div className="truncate text-[12px] leading-tight text-dim">
-              {i.source.name && i.source.name !== i.name ? i.source.name : t("inst.modpack")}
-              {i.source.version_name ? ` ${i.source.version_name}` : ""}
+        <div className="flex min-w-0 items-center gap-3">
+          <InstanceIcon icon={i.icon} seed={i.id} accent={accent} size={34} />
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-[14px] font-semibold text-text">{i.name}</span>
+              <BedrockTag instance={i} />
+              <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] font-normal empty:hidden">
+                <StatusDot instance={i} notInstalled />
+              </span>
             </div>
-          )}
+            <div className="flex min-w-0 items-center gap-1.5 truncate text-[12.5px] leading-5 text-muted">
+              {i.custom_loader ? (
+                <CustomLoaderLine instance={i} suffix={i.mc_version} />
+              ) : (
+                <>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-dot" style={{ background: loaderColors[i.loader.kind] }} />
+                  <span className="shrink-0">{loaderLine(i)}</span>
+                </>
+              )}
+              {i.source && (
+                <span className="truncate text-dim">
+                  · {i.source.name && i.source.name !== i.name ? i.source.name : t("inst.modpack")}
+                  {i.source.version_name ? ` ${i.source.version_name}` : ""}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
-        <span className="hidden truncate text-[12.5px] text-muted @min-[640px]:block">{i.custom_loader ? <CustomLoaderLine instance={i} suffix={i.mc_version} /> : loaderLine(i)}</span>
-        <span className="hidden truncate text-[12.5px] text-muted @min-[860px]:block">{i.last_played ? formatRelative(i.last_played) : t("inst.never_played")}</span>
-        <span className="hidden truncate text-right text-[12.5px] tabular-nums text-muted @min-[860px]:block">{i.play_time_secs >= 60 ? formatDuration(i.play_time_secs) : <span className="text-dim">–</span>}</span>
+        <span className="hidden min-w-0 items-center gap-1.5 truncate text-[12.5px] text-muted @min-[640px]:flex">
+          <Clock size={13} className="shrink-0 text-dim" />
+          {i.last_played ? formatRelative(i.last_played) : t("inst.never_played")}
+        </span>
+        <span className="hidden min-w-0 items-center gap-1.5 truncate text-[12.5px] tabular-nums text-muted @min-[860px]:flex">
+          <Timer size={13} className="shrink-0 text-dim" />
+          {i.play_time_secs >= 60 ? formatDuration(i.play_time_secs) : <span className="text-dim">–</span>}
+        </span>
         <span className="flex justify-end opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
           <PlayButton instance={i} size="icon" subtle />
         </span>

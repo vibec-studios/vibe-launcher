@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { useExpert } from "@/lib/simple-mode";
 import { closeInstanceSettings } from "../store";
 import type { TabProps } from "./types";
+import { ActionTile, MoreOptions } from "./parts";
 
 // ------------------------------------------------------------------ Erweitert
 
@@ -52,44 +53,33 @@ export function AdvancedTab({ instance, d, update }: TabProps) {
   const env = useExpert("env-vars");
   return (
     <>
-      {env && (
-        <SettingsCard title={t("isd.section.process")}>
-          <SettingRow title={t("isettings.env")} description={t("isettings.env.desc")} stacked>
-            <EnvEditor env={d.java.env} onChange={(env, delay) => update({ java: { ...d.java, env } }, delay)} />
-          </SettingRow>
-        </SettingsCard>
-      )}
-
-      <SettingsCard title={t("isd.adv.manage")}>
-        <SettingRow title={t("isd.adv.export")} description={t("isd.adv.export.desc")}>
-          <Button
-            size="sm"
-            icon={<Upload size={13} />}
+      <section className="flex flex-col gap-2">
+        <h3 className="vl-scard-title px-1 text-[12.5px] font-semibold text-muted">{t("isd.adv.manage")}</h3>
+        <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
+          <ActionTile
+            icon={<Upload size={16} />}
+            title={t("isd.adv.export")}
+            text={t("isd.adv.export.desc")}
             onClick={() => {
               closeInstanceSettings();
               openExport(instance);
             }}
-          >
-            {t("inst.export")}
-          </Button>
-        </SettingRow>
-        <SettingRow title={t("inst.duplicate")} description={t("isd.adv.duplicate.desc")}>
-          <Button size="sm" icon={<Copy size={13} />} onClick={() => actions.duplicate(instance)}>
-            {t("inst.duplicate")}
-          </Button>
-        </SettingRow>
-        <SettingRow title={t("isd.adv.folder")} description={t("isd.adv.folder.desc")}>
-          <Button size="sm" icon={<FolderOpen size={13} />} onClick={() => openFolder(instance)}>
-            {t("common.open_folder")}
-          </Button>
-        </SettingRow>
-        {/* Reparieren ist nicht gefährlich -> zu den normalen Aktionen statt in die Gefahrenzone */}
-        <SettingRow title={t("inst.repair")} description={t("isettings.repair.desc")}>
-          <Button size="sm" icon={<Wrench size={13} />} disabled={running || phase === "busy"} onClick={() => repairInstance(instance)}>
-            {t("inst.repair")}
-          </Button>
-        </SettingRow>
-      </SettingsCard>
+          />
+          <ActionTile icon={<Copy size={16} />} title={t("inst.duplicate")} text={t("isd.adv.duplicate.desc")} onClick={() => actions.duplicate(instance)} />
+          <ActionTile icon={<FolderOpen size={16} />} title={t("isd.adv.folder")} text={t("isd.adv.folder.desc")} onClick={() => openFolder(instance)} />
+          <ActionTile icon={<Wrench size={16} />} title={t("inst.repair")} text={t("isettings.repair.desc")} disabled={running || phase === "busy"} onClick={() => repairInstance(instance)} />
+        </div>
+      </section>
+
+      {env && (
+        <MoreOptions defaultOpen={Object.keys(d.java.env).length > 0}>
+          <SettingsCard title={t("isd.section.process")}>
+            <SettingRow title={t("isettings.env")} description={t("isettings.env.desc")} stacked>
+              <EnvEditor env={d.java.env} onChange={(env, delay) => update({ java: { ...d.java, env } }, delay)} />
+            </SettingRow>
+          </SettingsCard>
+        </MoreOptions>
+      )}
 
       <SettingsCard title={t("isettings.danger")} danger>
         <SettingRow title={t("isettings.delete")} description={t("isettings.delete.desc")}>

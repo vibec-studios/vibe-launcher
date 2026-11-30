@@ -1,8 +1,6 @@
-import { ArrowUpDown, ChevronDown, Layers, LayoutGrid, List, PackageOpen, Plus } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Layers, LayoutGrid, List } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { Button, DropdownCheckItem, DropdownLabel, DropdownMenu, DropdownSeparator, PageToolbar, SearchInput, Segmented, ToolbarButton } from "@/components/ui";
-import { openNewInstance } from "@/components/instance/actions";
-import { openImport } from "@/features/import/importStore";
+import { DropdownCheckItem, DropdownLabel, DropdownMenu, DropdownSeparator, IconButton, PageToolbar, SearchInput, Segmented, ToolbarButton } from "@/components/ui";
 import { HelpLink } from "@/features/help/HelpButton";
 import { useT } from "@/i18n";
 
@@ -36,12 +34,10 @@ export function LibraryToolbar(p: LibraryToolbarProps) {
     <PageToolbar
       actions={
         <>
-          <ToolbarButton variant="subtle" icon={<Layers size={15} />} label={t("nav.modsets")} onClick={() => nav({ to: "/modsets", search: {} })} />
-          <ToolbarButton variant="subtle" data-tour="instances-import" icon={<PackageOpen size={15} />} label={t("home.action.import")} onClick={() => openImport()} />
+          <IconButton label={t("nav.modsets")} tip variant="ghost" onClick={() => nav({ to: "/modsets", search: {} })}>
+            <Layers size={16} />
+          </IconButton>
           <HelpLink guide="import" className="h-9 w-9 rounded-ctl" />
-          <Button variant="primary" data-tour="instances-new" icon={<Plus size={16} />} onClick={openNewInstance}>
-            {t("inst.new")}
-          </Button>
         </>
       }
     >

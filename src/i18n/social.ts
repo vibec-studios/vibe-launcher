@@ -47,8 +47,6 @@ export default {
     "social.copied": "Kopiert",
     "social.tab.chats": "Chats",
     "social.tab.friends": "Freunde",
-    "social.panel.open": "Freunde anzeigen",
-    "social.panel.close": "Freunde ausblenden",
 
     // Verbindung
     "social.conn.connecting": "Verbinde mit Vibe …",
@@ -405,8 +403,6 @@ export default {
     "social.copied": "Copied",
     "social.tab.chats": "Chats",
     "social.tab.friends": "Friends",
-    "social.panel.open": "Show friends",
-    "social.panel.close": "Hide friends",
 
     "social.conn.connecting": "Connecting to Vibe …",
     "social.conn.logging_in": "Signing in to Vibe …",

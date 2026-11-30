@@ -18,6 +18,7 @@
   "sets.way.import_text": "Bir kod yapıştır veya set dosyası aç",
   "sets.no_match": "“{q}” ile eşleşen set yok",
   "sets.count": "{n} öğe",
+  "sets.total": "{n} set",
   "sets.count_1": "1 öğe",
   "sets.used_by": "{n} kurulumda",
   "sets.used_by_1": "1 kurulumda",

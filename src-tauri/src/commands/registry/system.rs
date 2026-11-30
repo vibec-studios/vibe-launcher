@@ -12,6 +12,7 @@ macro_rules! system_commands {
             crate::commands::core::settings_get,
             crate::commands::core::settings_set,
             crate::commands::core::appearance_import_background,
+            crate::commands::lobby::lobby_textures,
             crate::commands::appearance::appearance_theme_write,
             crate::commands::appearance::appearance_theme_read,
             crate::commands::appearance::appearance_theme_ext_save,

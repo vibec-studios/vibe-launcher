@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { loaderNames } from "@/lib/format";
+import { loaderColors, loaderNames } from "@/lib/format";
 import { Button, SettingRow, SettingsCard } from "@/components/ui";
 import { VersionPicker, type VersionValue } from "@/components/instance/VersionPicker";
 import { useRunPhase } from "@/components/instance/status";
@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { ClientPacks, useClientPacks } from "../ClientPacks";
 import { VersionMigration } from "../VersionMigration";
 import type { TabProps } from "./types";
+import { Stat } from "./parts";
 import { instanceLoaderText, useCustomLoaders } from "@/features/customloaders/api";
 import { InstanceLoaderIcon } from "@/features/customloaders/LoaderBadge";
 
@@ -34,7 +35,14 @@ export function VersionTab({ instance: i }: TabProps) {
         {i.custom_loader && (
           <SettingRow icon={<InstanceLoaderIcon instance={i} size={22} />} title={t("cl.instance.title", { name: instanceLoaderText(i, customPacks) })} description={t("cl.instance.desc")} />
         )}
-        <SettingRow title={`Minecraft ${i.mc_version}`} description={i.custom_loader ? instanceLoaderText(i, customPacks) : i.loader.kind === "vanilla" ? "Vanilla" : `${loaderNames[i.loader.kind]} ${i.loader.version ?? ""}`}>
+        <div className="flex items-center gap-4 px-4 py-4">
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+            <Stat label="Minecraft" value={i.mc_version} />
+            <Stat
+              label={<><span className="h-2 w-2 rounded-dot" style={{ background: loaderColors[i.loader.kind] }} />{loaderNames[i.loader.kind]}</>}
+              value={i.custom_loader ? instanceLoaderText(i, customPacks) : i.loader.kind === "vanilla" ? "–" : (i.loader.version ?? "–")}
+            />
+          </div>
           <Button
             disabled={phase !== "idle"}
             onClick={() => {
@@ -44,20 +52,20 @@ export function VersionTab({ instance: i }: TabProps) {
           >
             {t("isettings.version.change")}
           </Button>
-        </SettingRow>
+        </div>
         </>
       ) : (
         <div className="flex flex-col gap-4 px-4 py-4">
-          <div className="flex items-start gap-3 rounded-card border border-warn/30 bg-warn/[.06] px-4 py-3 text-[14px] text-warn">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span>
-              {t("isettings.version.warn")}
-              {i.custom_loader && ` ${t("cl.instance.switch")}`}
-              {installedPacks.length > 0 && ` ${t("isd.version.packs", { list: installedPacks.map((p) => t(`cp.${p.id}.name`)).join(", ") })}`}
-            </span>
-          </div>
           <VersionMigration id={i.id} target={target} disabled={!changed || phase !== "idle"} onCancel={() => setEditing(false)} onDone={() => setEditing(false)}>
-            <VersionPicker value={ver} onChange={setVer} listHeight={300} />
+            <VersionPicker value={ver} onChange={setVer} listHeight={240} />
+            <p className="mt-4 flex items-start gap-2 text-[12.5px] leading-snug text-warn">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+              <span>
+                {t("isettings.version.warn")}
+                {i.custom_loader && ` ${t("cl.instance.switch")}`}
+                {installedPacks.length > 0 && ` ${t("isd.version.packs", { list: installedPacks.map((p) => t(`cp.${p.id}.name`)).join(", ") })}`}
+              </span>
+            </p>
           </VersionMigration>
         </div>
       )}

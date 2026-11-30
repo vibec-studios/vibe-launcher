@@ -78,18 +78,24 @@ fn scan_dir(instance_id: &str, dir: &Path, out: &mut Vec<Screenshot>) {
 
 /// Pfad prüfen: muss eine Bilddatei in `instances/<id>/minecraft/screenshots/` sein.
 pub(crate) fn checked(state: &AppState, path: &str) -> AppResult<PathBuf> {
+    let outside = || AppError::Invalid("Pfad außerhalb des Datenordners".into());
     let p = PathBuf::from(path);
-    let canon = p.canonicalize().map_err(|_| AppError::NotFound("Screenshot".into()))?;
-    let root = state.paths.instances().canonicalize()?;
-    let rel = canon.strip_prefix(&root).map_err(|_| AppError::Invalid("Pfad außerhalb des Datenordners".into()))?;
+    let rel = p.strip_prefix(state.paths.instances()).map_err(|_| outside())?;
     let parts: Vec<_> = rel.components().collect();
+    let plain = parts.iter().all(|c| matches!(c, std::path::Component::Normal(_)));
     // <id>/minecraft/screenshots/<datei>
-    let ok = parts.len() == 4
+    let ok = plain
+        && parts.len() == 4
         && parts[1].as_os_str() == "minecraft"
         && parts[2].as_os_str() == "screenshots"
-        && is_image(&canon);
+        && is_image(&p);
     if !ok {
         return Err(AppError::Invalid("Kein Screenshot-Pfad".into()));
+    }
+    let canon = p.canonicalize().map_err(|_| AppError::NotFound("Screenshot".into()))?;
+    let dir = state.paths.instances().join(parts[0]).join("minecraft").join("screenshots").canonicalize()?;
+    if canon.parent() != Some(dir.as_path()) || !is_image(&canon) {
+        return Err(outside());
     }
     Ok(canon)
 }

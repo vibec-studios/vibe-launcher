@@ -14,6 +14,8 @@ import { compatibility } from "@/components/content/util";
 import { InstancePicker } from "./install/InstancePicker";
 import { ManualButton } from "./install/ManualButton";
 import { stop, useInstallProgress, type P } from "./install/shared";
+import { route } from "./constants";
+import { SetAddButton } from "@/features/modsets/discover";
 
 export const InstallMenu = memo(function InstallMenu({
   project,
@@ -35,6 +37,9 @@ export const InstallMenu = memo(function InstallMenu({
   const isPack = project.project_type === "modpack";
   const task = useInstallProgress(target && !isPack ? installKey(target.id, project) : packKey(project));
   const manual = !!project.manual_download && !isPack;
+  const setId = route.useSearch().set;
+
+  if (setId) return <SetAddButton setId={setId} project={project} size={size} wide={wide} />;
 
   if (task && task.status === "running") {
     return (

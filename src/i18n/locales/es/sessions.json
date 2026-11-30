@@ -10,6 +10,7 @@
   "sess.open_instance": "Ir a la instancia",
   "sess.running_n": "{n} sesiones",
   "sess.running_title": "Juegos en ejecución",
+  "sess.none": "Ninguna instancia en ejecución",
   "sess.preparing": "Iniciando …",
   "sess.no_account": "Comprobando cuenta",
   "sess.multi_hint": "Las sesiones extra comparten la misma carpeta del juego. Un mundo solo puede estar abierto en una sesión; los ajustes los guarda la sesión que se cierra la última.",

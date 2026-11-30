@@ -10,6 +10,7 @@
   "sess.open_instance": "Kuruluma git",
   "sess.running_n": "{n} oturum",
   "sess.running_title": "Çalışan oyunlar",
+  "sess.none": "Çalışan örnek yok",
   "sess.preparing": "Başlatılıyor …",
   "sess.no_account": "Hesap kontrol ediliyor",
   "sess.multi_hint": "Ek oturumlar aynı oyun klasörünü paylaşır. Bir dünya yalnızca bir oturumda açık olabilir; ayarları en son kapanan oturum kaydeder.",

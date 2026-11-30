@@ -69,8 +69,6 @@ export interface SocialState {
   hosts: Record<string, HostSession>;
   /** Gerade sichtbarer Chat (Toasts/ungelesen) */
   activeChat: string | null;
-  /** Freunde-Panel rechts */
-  panelOpen: boolean;
   /** Nachrichten, die gerade gesendet werden (nonce -> chatId) */
   pending: Record<string, string>;
 }
@@ -112,7 +110,6 @@ export const useSocial = create<SocialState>(() => ({
   autoLinked: false,
   linked: false,
   activeChat: null,
-  panelOpen: lsGet("vibe.panel") === "1",
   ...empty,
 }));
 
@@ -134,11 +131,6 @@ export function setUnlinked(scope: string, on: boolean) {
   if (on) list.push(scope);
   lsSet(UNLINKED_KEY, JSON.stringify(list.slice(-50)));
   if (get().scope === scope) set({ unlinked: on });
-}
-
-export function setPanelOpen(open: boolean) {
-  lsSet("vibe.panel", open ? "1" : "0");
-  useSocial.setState({ panelOpen: open });
 }
 
 export const set = useSocial.setState;

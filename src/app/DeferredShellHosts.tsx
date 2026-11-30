@@ -10,9 +10,7 @@ import { useShareLog } from "@/features/vibefix/shareStore";
 import { useOnboarding } from "@/features/onboarding/store";
 import { useServerDialogs } from "@/features/servers/actions";
 import { useSocialDialogs } from "@/features/social/dialogStore";
-import { useSocial } from "@/features/social/service";
 import { useSettings } from "@/lib/queries";
-import { useVibe } from "@/lib/vibe";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 const loadInstanceDialogs = () => import("@/features/instances/InstanceDialogs").then((m) => m.InstanceDialogs);
@@ -25,7 +23,6 @@ const loadHelpCenter = () => import("@/features/help/HelpCenter").then((m) => m.
 const loadTourHost = () => import("@/features/help/tour/TourHost").then((m) => m.TourHost);
 const loadOnboarding = () => import("@/features/onboarding/Onboarding").then((m) => m.Onboarding);
 const loadShareLog = () => import("@/features/vibefix/ShareLogDialog").then((m) => m.ShareLogHost);
-const loadFriendsPanel = () => import("@/features/social/FriendsPanel").then((m) => m.FriendsPanel);
 
 export function DeferredShellHosts() {
   const instance = useInstanceDialogs((s) => s.newOpen || !!s.exportFor || !!s.groupFor || !!s.iconFor);
@@ -38,7 +35,7 @@ export function DeferredShellHosts() {
   const feedback = useFeedback((s) => s.open);
   const help = useHelp((s) => s.open);
   const tour = useTours((s) => !!s.active);
-  const onboarding = useOnboarding((s) => s.open);
+  const onboarding = useOnboarding((s) => s.open || s.leaving);
   const settings = useSettings().data;
 
   return (
@@ -63,10 +60,4 @@ export function DeferredShellHosts() {
       )}
     </>
   );
-}
-
-export function FriendsPanelHost() {
-  const open = useSocial((s) => s.panelOpen);
-  const { social } = useVibe();
-  return open && social && <DeferredMount active load={loadFriendsPanel} />;
 }

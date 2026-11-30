@@ -4,7 +4,8 @@ import { api } from "@/lib/api";
 import type { Instance, WorldBackup } from "@/lib/types";
 import { formatBytes, formatRelative } from "@/lib/format";
 import { useT } from "@/i18n";
-import { DropdownItem, DropdownMenu, DropdownSeparator, IconButton, confirm, toast } from "@/components/ui";
+import { DropdownItem, DropdownMenu, DropdownSeparator, IconButton, cn, confirm, toast } from "@/components/ui";
+import { listRow } from "@/features/instances/page/ListPanel";
 import { runBackupTask } from "../worldActions";
 import { dateTime } from "../utils";
 import { AutoTag } from "./parts";
@@ -36,7 +37,7 @@ export const WorldBackupRow = memo(function WorldBackupRow({ instance, b, busy }
     }
   };
   return (
-    <div className="group flex h-9 items-center gap-3 pl-[52px] pr-6 transition-colors duration-100 hover:bg-white/[.03]">
+    <div className={cn(listRow, "h-10 pl-[43px]")}>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="truncate text-[13px] text-text">
           {dateTime(b.created)} <span className="text-dim">· {formatRelative(b.created)} · {formatBytes(b.size)}</span>

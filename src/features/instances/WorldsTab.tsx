@@ -32,6 +32,7 @@ import { CopyWorldDialog, backupWorld, importWorldZip } from "@/features/backups
 import { supportsQuickPlay, useInstanceActions } from "@/components/instance/actions";
 import { useRunPhase } from "@/components/instance/status";
 import { PageTools } from "./toolbar";
+import { ListPanel, listRow } from "./page/ListPanel";
 import { WorldDatapacksDialog } from "./WorldDatapacksDialog";
 import { WorldPreviewDialog, worldModeLabel } from "./WorldPreviewDialog";
 
@@ -39,7 +40,7 @@ function WorldIcon({ world }: { world: World }) {
   const [failed, setFailed] = useState(false);
   const src = imageSrc(world.icon);
   return (
-    <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-ctl bg-surface2">
+    <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-ctl bg-surface2">
       {src && !failed ? (
         <img
           src={src}
@@ -119,11 +120,7 @@ const WorldRow = memo(function WorldRow({ instance, world, onCopy, onPacks, onPr
         </>
       }
     >
-      <div
-        onDoubleClick={openDir}
-        title={`saves/${world.folder}`}
-        className="group flex h-12 items-center gap-3 px-6 transition-colors duration-100 hover:bg-white/[.03] data-[state=open]:bg-white/[.04]"
-      >
+      <div onDoubleClick={openDir} title={`saves/${world.folder}`} className={listRow}>
         <WorldIcon world={world} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
@@ -186,7 +183,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
   );
 
   return (
-    <div data-tour="worlds-list" className="scroll h-full">
+    <div data-tour="worlds-list" className="flex h-full min-h-0 flex-col">
       <PageTools>
         <SearchInput value={query} onChange={setQuery} placeholder={t("worlds.search")} className="w-[240px] min-w-[140px] shrink" />
         <div className="flex-1" />
@@ -198,21 +195,21 @@ export function WorldsTab({ instance }: { instance: Instance }) {
           {t("worlds.import_short")}
         </Button>
       </PageTools>
-      <div className="pb-6">
+      <>
         {q.isError && !q.data ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !q.data ? (
-          <div className="flex flex-col">
+          <ListPanel>
             {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex h-12 items-center gap-3 px-6">
-                <Skeleton className="h-9 w-9" />
+              <div key={i} className={listRow}>
+                <Skeleton className="h-8 w-8" />
                 <div className="flex flex-1 flex-col gap-1.5">
                   <Skeleton className="h-3.5 w-48" />
                   <Skeleton className="h-3 w-32" />
                 </div>
               </div>
             ))}
-          </div>
+          </ListPanel>
         ) : q.data.length === 0 ? (
           <EmptyState
             icon="globe"
@@ -236,13 +233,13 @@ export function WorldsTab({ instance }: { instance: Instance }) {
             }
           />
         ) : (
-          <div className="flex flex-col">
+          <ListPanel>
             {list.map((w) => (
               <WorldRow key={w.folder} instance={instance} world={w} onCopy={setCopying} onPacks={setPacksWorld} onPreview={setPreviewing} />
             ))}
-          </div>
+          </ListPanel>
         )}
-      </div>
+      </>
       <CopyWorldDialog instance={instance} world={copying} onClose={() => setCopying(null)} />
       {packsWorld && <WorldDatapacksDialog instanceId={instance.id} world={packsWorld} onClose={() => setPacksWorld(null)} />}
       {previewing && <WorldPreviewDialog key={`${instance.id}:${previewing.folder}`} instanceId={instance.id} world={previewing} onClose={() => setPreviewing(null)} />}

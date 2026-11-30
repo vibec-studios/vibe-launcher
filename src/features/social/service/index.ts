@@ -1,4 +1,4 @@
-export { useSocial, setPanelOpen, vqk, type Conn, type MessagesPage } from "./store";
+export { useSocial, vqk, type Conn, type MessagesPage } from "./store";
 export { errText, requireClient, vibeClient, type VibeConfig } from "./runtime";
 export { configure } from "./lifecycle";
 export { connect, deleteAccount, login, logout, unlink } from "./auth";

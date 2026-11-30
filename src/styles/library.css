@@ -1,0 +1,27 @@
+.vl-inst-card {
+  --inst-art-filter: saturate(0.7) brightness(0.8);
+  --inst-hover-shade: rgb(6 6 14 / 0.6);
+}
+
+.vl-inst-card .vl-inst-media {
+  filter: var(--inst-art-filter);
+  transition: filter 0.2s var(--ease-out);
+}
+
+.vl-inst-card:is(:hover, :focus-within, [data-state="open"]) .vl-inst-media {
+  filter: none;
+}
+
+.vl-inst-hover {
+  background: linear-gradient(180deg, transparent, var(--inst-hover-shade));
+  opacity: 0;
+  transition: opacity 0.15s var(--ease-out);
+}
+
+.vl-inst-card:is(:hover, :focus-within) .vl-inst-hover {
+  opacity: 1;
+}
+
+.vl-inst-update {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}

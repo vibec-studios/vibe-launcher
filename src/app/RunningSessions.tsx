@@ -104,7 +104,13 @@ export function RunningGames() {
   const byId = new Map(instances.map((i) => [i.id, i]));
   const shown = runs.filter((r) => byId.has(r.instance_id));
   const newest = shown[shown.length - 1];
-  const chips = !newest ? null : shown.length === 1 ? <SingleChip run={newest} inst={byId.get(newest.instance_id)!} /> : (
+  const idle = (
+    <span data-testid="running-none" className="flex h-8 items-center gap-2 rounded-ctl px-2.5 text-[12.5px] font-medium text-dim max-[760px]:hidden">
+      <span className="h-1.5 w-1.5 rounded-dot bg-white/25" />
+      {t("sess.none")}
+    </span>
+  );
+  const chips = !newest ? idle : shown.length === 1 ? <SingleChip run={newest} inst={byId.get(newest.instance_id)!} /> : (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button

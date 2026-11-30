@@ -5,6 +5,7 @@ import type { Instance, SnapshotInfo } from "@/lib/types";
 import { formatBytes, formatRelative } from "@/lib/format";
 import { useT } from "@/i18n";
 import { DropdownItem, DropdownMenu, DropdownSeparator, IconButton, confirm, toast } from "@/components/ui";
+import { listRow } from "@/features/instances/page/ListPanel";
 import { runBackupTask } from "../worldActions";
 import { useScopeList } from "../FixBackupPicker";
 import { dateTime } from "../utils";
@@ -38,7 +39,7 @@ export const SnapshotRow = memo(function SnapshotRow({ instance, snap, busy }: {
     }
   };
   return (
-    <div className="group flex h-12 items-center gap-3 px-6 transition-colors duration-100 hover:bg-white/[.03]">
+    <div className={listRow}>
       <History size={15} className="shrink-0 text-dim" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">

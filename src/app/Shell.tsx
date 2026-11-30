@@ -16,7 +16,7 @@ import { SimpleTour } from "@/features/onboarding/SimpleTour";
 import { SimpleModeHint } from "@/features/onboarding/SimpleModeHint";
 import { ImportSettingsHint, SettingsReviewDialog } from "@/features/import/SettingsOffer";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { DeferredShellHosts, FriendsPanelHost } from "./DeferredShellHosts";
+import { DeferredShellHosts } from "./DeferredShellHosts";
 import { LibraryPreload } from "./LibraryPreload";
 import { AuthBridge } from "@/features/accounts/AuthBridge";
 import { VibeBridge } from "@/features/social/VibeBridge";
@@ -47,7 +47,7 @@ export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const v2 = useLiveAppearance((s) => s.a.design === "v2");
   return (
-    <div data-vt-scope="" data-vt-lock="" className="flex h-full">
+    <div data-vt-scope="" data-vt-lock="" data-scene={path === "/" ? "on" : undefined} className="flex h-full">
       <ModeHost />
       <AppearanceHost />
       <LibraryPreload />
@@ -69,11 +69,6 @@ export function Shell() {
               </ErrorBoundary>
             </div>
           </main>
-          {path !== "/social" && (
-            <ErrorBoundary>
-              <FriendsPanelHost />
-            </ErrorBoundary>
-          )}
         </div>
       </div>
       <ActionHost />

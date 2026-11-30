@@ -75,6 +75,7 @@ export default {
     "rail.no_account": "Nicht angemeldet",
     "rail.add_account": "Microsoft-Konto hinzufügen",
     "rail.manage_accounts": "Konten verwalten",
+    "support.button": "Support",
   },
   en: {
     "app.name": "Vibe Launcher",
@@ -151,5 +152,6 @@ export default {
     "rail.no_account": "Not signed in",
     "rail.add_account": "Add Microsoft account",
     "rail.manage_accounts": "Manage accounts",
+    "support.button": "Support",
   },
 };

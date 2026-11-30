@@ -1,17 +1,16 @@
-import { Check } from "lucide-react";
 import type { LoaderKind } from "@/lib/types";
 import { loaderNames } from "@/lib/format";
 import { cn } from "@/components/ui";
-import { LoaderIcon } from "@/components/instance/LoaderIcon";
+import { LoaderLogo } from "@/features/home/stage/LoaderLogo";
 import { LOADERS } from "@/components/instance/VersionPicker";
 import { useT } from "@/i18n";
 
-// ------------------------------------------------------------------ Loader-Karten
+// ------------------------------------------------------------------ Loader-Kacheln
 
 export function LoaderCards({ value, onChange }: { value: LoaderKind | null; onChange: (l: LoaderKind) => void }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-1" role="radiogroup" aria-label={t("newinst.loader")}>
+    <div className="grid grid-cols-5 gap-2 max-[680px]:grid-cols-3" role="radiogroup" aria-label={t("newinst.loader")}>
       {LOADERS.map((l) => {
         const on = l === value;
         return (
@@ -20,20 +19,17 @@ export function LoaderCards({ value, onChange }: { value: LoaderKind | null; onC
             type="button"
             role="radio"
             aria-checked={on}
+            title={t(`newinst.loader.${l}`)}
             onClick={() => onChange(l)}
             className={cn(
-              "flex min-h-[53px] items-center gap-3 rounded-card px-3 py-2 text-left transition-colors duration-100",
-              on ? "bg-surface3 shadow-[inset_0_0_0_1px_var(--accent)]" : "bg-surface2 hover:bg-surface3",
+              "group flex flex-col items-center gap-3 rounded-card px-3 py-6 transition-colors duration-100",
+              on ? "bg-surface3 shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-surface2 hover:bg-surface3",
             )}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-ctl bg-surface">
-              <LoaderIcon loader={l} size={22} />
+            <span className="grid h-14 w-14 place-items-center transition-transform duration-150 group-hover:scale-105">
+              <LoaderLogo loader={l} size={46} />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold leading-tight text-text">{loaderNames[l]}</span>
-              <span className="block text-[13px] leading-snug text-muted">{t(`newinst.loader.${l}`)}</span>
-            </span>
-            {on && <Check size={16} strokeWidth={2.5} className="shrink-0 text-accent" />}
+            <span className={cn("text-[14px] font-semibold", on ? "text-text" : "text-muted group-hover:text-text")}>{loaderNames[l]}</span>
           </button>
         );
       })}

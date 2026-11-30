@@ -10,6 +10,7 @@
   "sess.open_instance": "Ir para a instância",
   "sess.running_n": "{n} sessões",
   "sess.running_title": "Jogos rodando",
+  "sess.none": "Nenhuma instância em execução",
   "sess.preparing": "Iniciando …",
   "sess.no_account": "Verificando conta",
   "sess.multi_hint": "Sessões extras compartilham a mesma pasta do jogo. Um mundo só pode estar aberto em uma sessão; as configurações são salvas pela sessão que fechar por último.",

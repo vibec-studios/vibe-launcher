@@ -148,7 +148,7 @@
 :root[data-design="v2"] .vl-tab:hover { background-color: var(--v2-hover); }
 :root[data-design="v2"] .vl-tab[aria-selected="true"] {
   background-color: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -2px 0 var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line-2);
 }
 :root[data-design="v2"] .vl-tab[aria-selected="true"] svg { color: var(--accent); }
 :root[data-design="v2"] .vl-tab-badge { background-color: var(--surface-3); }
@@ -167,8 +167,7 @@
 :root[data-design="v2"] .vl-srow-title { font-size: 14px; }
 :root[data-design="v2"] .vl-srow-desc { font-size: 13px; color: var(--text-2); }
 
-:root[data-design="v2"] .vl-inst-card { padding: 8px; transition: background-color 0.15s, box-shadow 0.2s, translate 0.22s var(--ease-out); }
-:root[data-design="v2"] .vl-inst-card:hover { background-color: var(--surface-1); box-shadow: var(--sh-1); }
+:root[data-design="v2"] .vl-inst-card { padding: 8px; }
 :root[data-design="v2"] .vl-inst-card .vl-zoom { box-shadow: inset 0 0 0 1px var(--line-1); }
 :root[data-design="v2"] .vl-inst-art {
   background:
@@ -220,7 +219,6 @@
 @keyframes vl2-rise { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: no-preference) {
   html[data-design="v2"]:not([data-reduce-motion="true"])[data-nav="on"]:not([data-motion="more"]) .vl-page { animation: vl2-rise 0.2s var(--ease-out); }
-  html[data-design="v2"]:not([data-reduce-motion="true"]) .vl-inst-card:hover { translate: 0 -2px; }
   html[data-design="v2"]:not([data-reduce-motion="true"]) .vl-v2-lift { transition: translate 0.22s var(--ease-out), box-shadow 0.2s, background-color 0.15s; }
   html[data-design="v2"]:not([data-reduce-motion="true"]) .vl-v2-lift:hover { translate: 0 -2px; }
 }

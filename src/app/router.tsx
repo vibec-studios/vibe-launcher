@@ -23,6 +23,8 @@ export interface DiscoverSearch {
   /** Geöffnetes Projekt-Overlay: `quelle:id` */
   p?: string;
   server?: string;
+  /** Ziel-Mod-Set: Knöpfe fügen zum Set hinzu statt zu installieren */
+  set?: string;
 }
 
 export interface ProjectSearch {
@@ -60,6 +62,7 @@ const discoverRoute = createRoute({
     instance: typeof s.instance === "string" ? s.instance : undefined,
     p: typeof s.p === "string" && s.p.length <= 200 ? s.p : undefined,
     server: typeof s.server === "string" && s.server.length <= 200 ? s.server : undefined,
+    set: typeof s.set === "string" && s.set.length <= 64 ? s.set : undefined,
   }),
 });
 

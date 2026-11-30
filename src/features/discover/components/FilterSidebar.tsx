@@ -11,7 +11,7 @@ import { useSimple } from "@/lib/mode";
 import { qk, useGameVersions, useSettings } from "@/lib/queries";
 import type { ProjectType, Source } from "@/lib/types";
 import { CategoryIcon, catIconKey, catLabel } from "../categoryIcons";
-import { ALL, FALLBACK_VERSIONS, LOADERS } from "../constants";
+import { ALL, FALLBACK_VERSIONS, LOADERS, route } from "../constants";
 import { useDiscoverFilters } from "../store";
 import { TargetPicker } from "../TargetPicker";
 import { CheckRow, FilterGroup } from "./FilterGroup";
@@ -19,6 +19,7 @@ import { CheckRow, FilterGroup } from "./FilterGroup";
 export function FilterSidebar({ type, source, sourcePicker }: { type: ProjectType; source: Source; sourcePicker: React.ReactNode }) {
   const t = useT();
   const simple = useSimple();
+  const setMode = !!route.useSearch().set;
   const f = useDiscoverFilters();
   const gv = useGameVersions();
   const settings = useSettings();
@@ -51,7 +52,7 @@ export function FilterSidebar({ type, source, sourcePicker }: { type: ProjectTyp
         )}
       </div>
       <>
-      {!simple && (
+      {!simple && !setMode && (
         <FilterGroup id="target" title={t("st.target.title")}>
           <TargetPicker />
         </FilterGroup>

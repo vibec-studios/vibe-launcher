@@ -1,4 +1,5 @@
 import { ChevronDown, Monitor, MoonStar, PanelsTopLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { DropdownItem, DropdownMenu, DropdownSeparator, cn, toast } from "@/components/ui";
 import { useT, t as tt } from "@/i18n";
 import { useSettings } from "@/lib/queries";
@@ -64,15 +65,16 @@ export function AfkSessionItems({ instance, runs }: { instance: Instance; runs: 
   );
 }
 
-export function AfkSplitTrigger({ instance, className }: { instance: Instance; className?: string }) {
+export function AfkSplitTrigger({ instance, className, extra, afk = true }: { instance: Instance; className?: string; extra?: ReactNode; afk?: boolean }) {
   const t = useT();
+  const label = extra ? t("ipage.resume") : t("afk.launch");
   return (
     <DropdownMenu
       align="end"
       trigger={
         <button
-          aria-label={t("afk.launch")}
-          title={t("afk.launch")}
+          aria-label={label}
+          title={label}
           data-testid="afk-split"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
@@ -82,7 +84,9 @@ export function AfkSplitTrigger({ instance, className }: { instance: Instance; c
         </button>
       }
     >
-      <AfkLaunchItem instance={instance} />
+      {extra}
+      {extra && afk && <DropdownSeparator />}
+      {afk && <AfkLaunchItem instance={instance} />}
     </DropdownMenu>
   );
 }

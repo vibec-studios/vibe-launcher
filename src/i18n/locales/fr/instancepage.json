@@ -38,6 +38,7 @@
   "ipage.meta.modpack": "Modpack {version}",
   "ipage.meta.modpack_named": "Modpack : {name} {version}",
   "ipage.meta.last_now": "joué à l'instant",
+  "ipage.resume": "Reprendre",
   "inst.group.existing": "Existants :",
   "ipage.notices": "Remarques",
   "ipage.notice.modpack": "Mise à jour du modpack {version}",

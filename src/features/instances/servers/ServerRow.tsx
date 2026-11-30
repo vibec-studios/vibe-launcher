@@ -1,15 +1,16 @@
 import { memo } from "react";
 import { ArrowDown, ArrowUp, Copy, Map as MapIcon, MoreHorizontal, Pencil, Play, Server, Trash2 } from "lucide-react";
 import type { Instance, ServerEntry } from "@/lib/types";
-import { ContextItem, ContextMenu, ContextSeparator, DropdownItem, DropdownMenu, DropdownSeparator, IconButton, Skeleton, Tooltip, toast, type MenuItemProps } from "@/components/ui";
+import { ContextItem, ContextMenu, ContextSeparator, cn, DropdownItem, DropdownMenu, DropdownSeparator, IconButton, Skeleton, Tooltip, toast, type MenuItemProps } from "@/components/ui";
 import { useInstanceActions } from "@/components/instance/actions";
 import { Motd, PingBars, usePing } from "@/components/instance/motd";
 import { useT } from "@/i18n";
+import { listRow } from "../page/ListPanel";
 
 export function Favicon({ entry, ping }: { entry: ServerEntry; ping: string | null | undefined }) {
   const src = ping ?? (entry.icon ? `data:image/png;base64,${entry.icon}` : null);
   return (
-    <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-ctl bg-surface2">
+    <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-ctl bg-surface2">
       {src ? <img src={src} alt="" className="h-full w-full [image-rendering:pixelated]" /> : <Server size={17} className="text-dim" />}
     </div>
   );
@@ -95,10 +96,7 @@ export const ServerRow = memo(function ServerRow({
   const menu = { entry, index, count, locked, join, onMap, onEdit, onMove, onRemove };
   return (
     <ContextMenu content={<RowMenu {...menu} Item={ContextItem} Sep={ContextSeparator} />}>
-      <div
-        onDoubleClick={() => !locked && join()}
-        className="group flex h-14 items-center gap-3 px-6 transition-colors duration-100 hover:bg-white/[.03] data-[state=open]:bg-white/[.04]"
-      >
+      <div onDoubleClick={() => !locked && join()} className={cn(listRow, "h-14")}>
         <Favicon entry={entry} ping={s?.favicon} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">

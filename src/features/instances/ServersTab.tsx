@@ -1,14 +1,15 @@
 // Server-Liste einer Instanz (servers.dat): Ping mit MOTD/Spielern/Latenz, Beitreten per Quick Play,
 // Hinzufügen/Bearbeiten/Entfernen/Sortieren.
-import { useCallback, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Plus, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Instance, ServerEntry } from "@/lib/types";
-import { Button, EmptyState, ErrorState, IconButton, Skeleton, Tooltip, confirm, toast } from "@/components/ui";
+import { Button, EmptyState, ErrorState, IconButton, SearchInput, Skeleton, Tooltip, confirm, toast } from "@/components/ui";
 import { useRunPhase } from "@/components/instance/status";
 import { useT } from "@/i18n";
 import { PageTools } from "./toolbar";
+import { ListPanel, listRow } from "./page/ListPanel";
 import { sourcesForServer, worldMapApi, type MapSource } from "./map/api";
 import { XaeroInstallHint } from "./map/MapControls";
 import { ServerMapDialog } from "./map/ServerMapDialog";
@@ -26,7 +27,13 @@ export function ServersTab({ instance }: { instance: Instance }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [mapEntry, setMapEntry] = useState<{ entry: ServerEntry; sources: MapSource[] } | null>(null);
   const mapSources = useQuery({ queryKey: ["world-map-sources", instance.id], queryFn: () => worldMapApi.sources(instance.id), retry: false, staleTime: 30_000 });
-  const list = q.data ?? [];
+  const list = useMemo(() => q.data ?? [], [q.data]);
+  const [query, setQuery] = useState("");
+  const dq = useDeferredValue(query.trim().toLowerCase());
+  const shown = useMemo(
+    () => list.map((s, i) => ({ s, i })).filter(({ s }) => !dq || s.name.toLowerCase().includes(dq) || s.ip.toLowerCase().includes(dq)),
+    [list, dq],
+  );
   const showMap = useCallback(
     (entry: ServerEntry) => setMapEntry({ entry, sources: sourcesForServer(mapSources.data, entry.ip) }),
     [mapSources.data],
@@ -56,8 +63,9 @@ export function ServersTab({ instance }: { instance: Instance }) {
   const blank: ServerEntry = { name: "", ip: "", icon: null, accept_textures: null, hidden: false };
 
   return (
-    <div className="scroll h-full">
+    <div className="flex h-full min-h-0 flex-col">
       <PageTools>
+        {list.length > 0 && <SearchInput value={query} onChange={setQuery} placeholder={t("servers.search")} className="w-[240px] min-w-[140px] shrink" />}
         {locked && (
           <Tooltip content={t("servers.locked")}>
             <span className="grid h-9 w-9 place-items-center text-warn" aria-label={t("servers.locked")}>
@@ -76,15 +84,18 @@ export function ServersTab({ instance }: { instance: Instance }) {
           </Button>
         )}
       </PageTools>
-      <div className="pb-6">
+      <>
         {q.isError && !q.data ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         ) : !q.data ? (
-          <div className="flex flex-col gap-1 px-6">
+          <ListPanel>
             {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-12" />
+              <div key={i} className={listRow}>
+                <Skeleton className="h-8 w-8" />
+                <Skeleton className="h-3.5 w-48" />
+              </div>
             ))}
-          </div>
+          </ListPanel>
         ) : list.length === 0 ? (
           <EmptyState
             icon="server"
@@ -96,32 +107,45 @@ export function ServersTab({ instance }: { instance: Instance }) {
               </Button>
             }
           />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            icon="search_none"
+            title={t("instances.no_match")}
+            text={t("servers.no_match", { q: query.trim() })}
+            action={
+              <Button size="sm" onClick={() => setQuery("")}>
+                {t("layout.search.reset")}
+              </Button>
+            }
+          />
         ) : (
-          <div className="flex flex-col">
+          <>
             <LegacyAddressNotice instance={instance} list={list} locked={locked} />
-            {list.map((s, i) => (
-              <ServerRow
-                key={`${s.ip}-${i}`}
-                instance={instance}
-                entry={s}
-                index={i}
-                count={list.length}
-                locked={locked}
-                hasMap={sourcesForServer(mapSources.data, s.ip).length > 0}
-                onShowMap={showMap}
-                onEdit={setEditing}
-                onMove={onMove}
-                onRemove={onRemove}
-              />
-            ))}
+            <ListPanel>
+              {shown.map(({ s, i }) => (
+                <ServerRow
+                  key={`${s.ip}-${i}`}
+                  instance={instance}
+                  entry={s}
+                  index={i}
+                  count={list.length}
+                  locked={locked}
+                  hasMap={sourcesForServer(mapSources.data, s.ip).length > 0}
+                  onShowMap={showMap}
+                  onEdit={setEditing}
+                  onMove={onMove}
+                  onRemove={onRemove}
+                />
+              ))}
+            </ListPanel>
             {mapSources.isSuccess && !anyServerMap && (
-              <div className="mx-6 mt-3">
+              <div className="shrink-0 border-t border-line p-4">
                 <XaeroInstallHint instanceId={instance.id} server />
               </div>
             )}
-          </div>
+          </>
         )}
-      </div>
+      </>
       {mapEntry && <ServerMapDialog instanceId={instance.id} name={mapEntry.entry.name} sources={mapEntry.sources} onClose={() => setMapEntry(null)} />}
       {editing !== null && (
         <EditDialog

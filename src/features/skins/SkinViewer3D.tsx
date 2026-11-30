@@ -23,6 +23,7 @@ export interface SkinViewer3DProps {
   /** Spieler kopfüber („Dinnerbone“) */
   upsideDown?: boolean;
   showOuter?: boolean;
+  zoomable?: boolean;
 }
 
 // three.js-Konstanten (gleiche Werte in allen Versionen; skinview3d bringt seine eigene three-Version mit,
@@ -164,6 +165,7 @@ export default function SkinViewer3D({
   ears = null,
   upsideDown = false,
   showOuter = true,
+  zoomable = true,
 }: SkinViewer3DProps) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -283,6 +285,10 @@ export default function SkinViewer3D({
   useEffect(() => {
     viewer.current?.playerObject.skin.setOuterLayerVisible(showOuter);
   }, [showOuter]);
+
+  useEffect(() => {
+    if (viewer.current) viewer.current.controls.enableZoom = zoomable;
+  }, [zoomable]);
 
   useEffect(() => {
     const v = viewer.current;

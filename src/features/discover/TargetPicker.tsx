@@ -20,7 +20,7 @@ export function TargetPicker() {
   const { targets } = useServerTargets();
   const servers = targets.filter((s) => addonSupport(s));
   const mode = search.server ? "server" : "instance";
-  if (simple && !search.server) return null;
+  if (search.set || (simple && !search.server)) return null;
 
   const toServer = (key: string | undefined) =>
     navigate({ search: (s) => ({ q: s.q, server: key ?? servers[0]?.key ?? "none" }), replace: true });

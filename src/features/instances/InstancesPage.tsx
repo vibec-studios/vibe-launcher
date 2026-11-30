@@ -1,5 +1,5 @@
-// OWNER: Frontend-Agent A. Bibliothek: eine Werkzeugleiste (LibraryToolbar) über einem Raster rahmenloser
-// Instanz-Kacheln. Der Seitentitel steht in der Titelleiste.
+// OWNER: Frontend-Agent A. Bibliothek: Kopf mit Titel, Kennzahlen und Hauptaktionen (LibraryHeader), darunter eine
+// Werkzeugleiste (LibraryToolbar) über einem Raster rahmenloser Instanz-Kacheln.
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown, PackageOpen, Plus } from "lucide-react";
 import { useInstances } from "@/lib/queries";
@@ -7,11 +7,12 @@ import type { Instance } from "@/lib/types";
 import { loaderNames } from "@/lib/format";
 import { customLoaderName, useCustomLoaders } from "@/features/customloaders/api";
 import { Button, EmptyState, ErrorState, Page, cn } from "@/components/ui";
-import { InstanceCard, InstanceCardSkeleton, InstanceListHeader, InstanceListRow } from "@/components/instance/InstanceCard";
+import { InstanceCard, InstanceCardSkeleton, InstanceListRow } from "@/components/instance/InstanceCard";
 import { openNewInstance, useInstanceActions } from "@/components/instance/actions";
 import { Logo3D } from "@/components/Logo3D";
 import { openImport } from "@/features/import/importStore";
 import { LibraryToolbar, type FilterKey, type GroupKey, type SortKey, type ViewKey } from "./LibraryToolbar";
+import { LibraryHeader } from "./LibraryHeader";
 import { useT } from "@/i18n";
 import { cachedAppearance } from "@/lib/appearance";
 
@@ -122,6 +123,7 @@ export function InstancesPage() {
 
   return (
     <Page>
+        {total > 0 && <LibraryHeader all={all} />}
         {total > 0 && (
           <LibraryToolbar
             filter={filter}
@@ -182,11 +184,6 @@ export function InstancesPage() {
           />
         ) : (
           <div className="flex flex-col gap-4">
-            {view === "list" && (
-              <div className="@container -mx-2 -mb-3 border-b border-line">
-                <InstanceListHeader />
-              </div>
-            )}
             {groups.map(([g, list]) => {
               const key = `${groupBy}:${g}`;
               const isCollapsed = showHeaders && !q && collapsed.includes(key);
@@ -201,7 +198,7 @@ export function InstancesPage() {
                   )}
                   {!isCollapsed &&
                     (view === "list" ? (
-                      <div className="@container -mx-2 flex flex-col">
+                      <div className="@container flex flex-col overflow-hidden rounded-card border border-line bg-panel">
                         {list.map((i) => (
                           <InstanceListRow key={i.id} instance={i} onOpen={onOpen} />
                         ))}

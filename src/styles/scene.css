@@ -1,0 +1,152 @@
+.vl-scene-depth {
+  filter: saturate(1.05);
+}
+
+.vl-scene-scrim {
+  background:
+    linear-gradient(0deg, rgb(24 16 48 / 0.28) 0%, rgb(24 16 48 / 0) 22%),
+    radial-gradient(130% 100% at 50% 42%, transparent 62%, rgb(24 16 48 / 0.24));
+}
+
+.vl-scene-name {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 3px 0 rgb(0 0 0 / 0.4),
+    0 0 28px color-mix(in srgb, var(--ui-accent) 55%, transparent);
+}
+
+.vl-on-scene {
+  --text-1: #f4f6fb;
+  --text-2: rgb(232 238 250 / 0.74);
+  --text-3: rgb(232 238 250 / 0.5);
+  --ink: #fff;
+  --surface-1: rgb(10 14 24 / 0.55);
+  --surface-2: rgb(255 255 255 / 0.08);
+  --surface-3: rgb(255 255 255 / 0.14);
+  --line-1: rgb(255 255 255 / 0.1);
+  --line-2: rgb(255 255 255 / 0.18);
+  color: var(--text-1);
+}
+
+.vl-scene-glass {
+  background: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  box-shadow:
+    0 14px 40px -12px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px var(--line-1);
+  backdrop-filter: blur(12px);
+  transition: background-color 150ms ease;
+}
+
+button.vl-scene-glass:hover {
+  background: color-mix(in srgb, var(--surface-1) 70%, rgb(255 255 255 / 0.12));
+}
+
+.vl-scene-title {
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.45);
+}
+
+.vl-scene-play {
+  box-shadow:
+    0 10px 30px -10px color-mix(in srgb, var(--accent) 85%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 150ms ease;
+}
+
+.vl-scene-play:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 38px -10px var(--accent),
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+.vl-sky-version {
+  text-shadow:
+    0 0 10px rgb(200 215 255 / 0.65),
+    0 0 24px rgb(160 150 255 / 0.35);
+}
+
+[data-scene="on"] .vl-main {
+  background: transparent;
+}
+
+[data-scene="on"] :is([data-part="header"], [data-part="sidebar"]) {
+  --text-1: #f4f6fb;
+  --text-2: rgb(232 238 250 / 0.74);
+  --text-3: rgb(232 238 250 / 0.5);
+  --line-1: rgb(255 255 255 / 0.1);
+  --line-2: rgb(255 255 255 / 0.16);
+  --surface-1: rgb(255 255 255 / 0.06);
+  --surface-2: rgb(255 255 255 / 0.1);
+  --surface-3: rgb(255 255 255 / 0.15);
+  --v2-hover: rgb(255 255 255 / 0.07);
+  position: relative;
+  z-index: 10;
+  background: transparent;
+  text-shadow: 0 1px 6px rgb(10 6 24 / 0.55);
+}
+
+[data-scene="on"] [data-part="sidebar"] {
+  --text-2: rgb(240 243 252 / 0.88);
+  --text-3: rgb(240 243 252 / 0.62);
+}
+
+[data-part="sidebar"] svg.lucide {
+  stroke-width: 2.2;
+  transform: scale(1.06);
+}
+
+[data-scene="on"] :is([data-part="sidebar"], [data-part="header"]) svg.lucide {
+  stroke-width: 2.3;
+  filter: drop-shadow(0 1px 2px rgb(8 4 20 / 0.6));
+}
+
+@keyframes vl-morph-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vl-scene-glass {
+    transition: none !important;
+  }
+}
+
+.vl-onb {
+  --frame: rgb(10 8 26 / 0.3);
+  --panel: transparent;
+  --text-1: #f4f6fb;
+  --text-2: rgb(232 238 250 / 0.76);
+  --text-3: rgb(232 238 250 / 0.52);
+  --surface-1: rgb(255 255 255 / 0.06);
+  --surface-2: rgb(255 255 255 / 0.1);
+  --surface-3: rgb(255 255 255 / 0.15);
+  --line-1: rgb(255 255 255 / 0.1);
+  --line-2: rgb(255 255 255 / 0.18);
+  color: var(--text-1);
+}
+
+.vl-onb-card {
+  border-radius: calc(var(--r-panel) * 1.4);
+  background: rgb(14 11 32 / 0.46);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 30px 80px -30px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+
+.vl-onb-title {
+  text-shadow:
+    0 3px 0 rgb(0 0 0 / 0.35),
+    0 0 24px color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+
+.vl-onb-shade {
+  background:
+    linear-gradient(0deg, rgb(10 8 26 / 0.55) 0%, rgb(10 8 26 / 0) 45%),
+    linear-gradient(90deg, rgb(10 8 26 / 0.45) 0%, rgb(10 8 26 / 0) 50%),
+    linear-gradient(180deg, rgb(10 8 26 / 0.45) 0%, rgb(10 8 26 / 0) 14%);
+}

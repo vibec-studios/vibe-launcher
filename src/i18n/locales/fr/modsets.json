@@ -18,6 +18,7 @@
   "sets.way.import_text": "Colle un code ou ouvre un fichier de set",
   "sets.no_match": "Aucun set ne correspond à « {q} »",
   "sets.count": "{n} éléments",
+  "sets.total": "{n} ensembles",
   "sets.count_1": "1 élément",
   "sets.used_by": "dans {n} instances",
   "sets.used_by_1": "dans 1 instance",

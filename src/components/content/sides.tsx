@@ -19,8 +19,16 @@ const icons: Record<Side, React.ReactNode> = {
 };
 
 /** Kleines Tag „Client“ / „Client & Server“ / „Server“ / „?“. */
-export function SideTag({ side, className }: { side: Side; className?: string }) {
+export function SideTag({ side, className, iconOnly }: { side: Side; className?: string; iconOnly?: boolean }) {
   const t = useT();
+  if (iconOnly)
+    return (
+      <Tooltip content={t(`side.desc.${side}`)}>
+        <span aria-label={t(`side.short.${side}`)} className={cn("vl-side-icon inline-flex shrink-0 items-center text-dim", className)}>
+          {icons[side]}
+        </span>
+      </Tooltip>
+    );
   return (
     <Tooltip content={t(`side.desc.${side}`)}>
       <span

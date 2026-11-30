@@ -38,6 +38,7 @@
   "ipage.meta.modpack": "Mod paketi {version}",
   "ipage.meta.modpack_named": "Mod paketi: {name} {version}",
   "ipage.meta.last_now": "az önce oynandı",
+  "ipage.resume": "Oynamaya devam et",
   "inst.group.existing": "Mevcut:",
   "ipage.notices": "Bildirimler",
   "ipage.notice.modpack": "Mod paketi güncellemesi {version}",

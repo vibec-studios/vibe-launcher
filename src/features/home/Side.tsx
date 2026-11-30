@@ -38,7 +38,7 @@ export function VibeNews() {
 
 // ------------------------------------------------------------------ Freunde
 
-function FriendLine({ friend, host }: { friend: Friend; host?: HostSession }) {
+export function FriendLine({ friend, host }: { friend: Friend; host?: HostSession }) {
   const t = useT();
   const ptext = usePresenceText();
   const a = friend.presence.activity;
@@ -66,12 +66,11 @@ export function FriendsBlock() {
   const t = useT();
   const vibe = useVibe();
   const online = useOnline();
-  const panelOpen = useSocial((s) => s.panelOpen);
   const hosts = useSocial((s) => s.hosts);
   const friends = useFriends();
   const on = useMemo(() => friends.filter((f) => f.presence.status !== "offline"), [friends]);
   const hostOf = (f: Friend) => Object.values(hosts).find((h) => h.host.id === f.user.id && h.status === "online");
-  if (!vibe.social || !online || panelOpen || !friends.length) return null;
+  if (!vibe.social || !online || !friends.length) return null;
   // Hostende zuerst (dort kann man sofort mitspielen), dann Spielende, dann Rest (useFriends sortiert schon)
   const list = on
     .slice()

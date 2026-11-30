@@ -12,10 +12,9 @@ import { ManualBadge } from "@/components/content/ManualBadge";
 import { OrgBadges } from "./organize/OrgBadges";
 import type { OrgGroup, OrgItem } from "./organize/api";
 
-export const ROW_H = 60;
-/** Spalten: Auswahl | Name | Version | Aktionen (gleich für Kopf und Zeilen) */
+export const ROW_H = 50;
 export const GRID =
-  "grid grid-cols-[18px_minmax(0,1fr)_minmax(0,170px)_112px] items-center gap-4 px-4 @min-[860px]:grid-cols-[18px_minmax(0,1fr)_minmax(0,240px)_112px]";
+  "grid grid-cols-[minmax(0,1fr)_minmax(0,170px)_112px] items-center gap-4 px-4 @min-[860px]:grid-cols-[minmax(0,1fr)_minmax(0,240px)_112px]";
 
 export interface RowActions {
   click: (key: string, e: MouseEvent) => void;
@@ -153,25 +152,31 @@ export const ContentRow = memo(function ContentRow({
         onContextMenu={() => actions.context(itemKey)}
         className={cn(
           GRID,
-          "group h-full border-t border-line transition-colors duration-100",
+          "vl-crow group h-full border-t border-line transition-colors duration-100",
           selected ? "bg-[color-mix(in_srgb,var(--accent)_9%,transparent)]" : "hover:bg-white/[.025]",
         )}
       >
-        <SelectBox
-          state={selected ? "on" : "off"}
-          label={item.name}
-          onClick={(e) => {
-            e.stopPropagation();
-            actions.toggle(itemKey);
-          }}
-        />
         <div className={cn("flex min-w-0 items-center gap-3 transition-opacity duration-150", !item.enabled && "opacity-45 grayscale")}>
-          <ProjectIcon src={item.icon} size={40} />
+          <span className="vl-crow-icon relative flex shrink-0">
+            <span className="vl-crow-pic flex">
+              <ProjectIcon src={item.icon} size={32} />
+            </span>
+            <span className="vl-crow-sel absolute inset-0 grid place-items-center">
+              <SelectBox
+                state={selected ? "on" : "off"}
+                label={item.name}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  actions.toggle(itemKey);
+                }}
+              />
+            </span>
+          </span>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-[14px] font-semibold text-text">{item.name}</span>
               {manual && <ManualBadge iconOnly tip={t("manual.content_tip")} />}
-              {item.kind === "mod" && item.side !== "unknown" && <SideTag side={item.side} />}
+              {item.kind === "mod" && item.side !== "unknown" && <SideTag side={item.side} iconOnly />}
               {showKind && item.kind !== "mod" && <Tag className="shrink-0">{t(`content.kind1.${item.kind}`)}</Tag>}
               <OrgBadges info={org} group={group} hasPack={hasPack} />
             </div>
@@ -183,7 +188,7 @@ export const ContentRow = memo(function ContentRow({
         </div>
         <div className={cn("min-w-0 transition-opacity duration-150", !item.enabled && "opacity-45")}>
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[13.5px] font-medium text-text" title={item.version ?? ""}>
+            <span className="truncate text-[13px] font-medium text-muted" title={item.file_name}>
               {item.version ?? "–"}
             </span>
             {item.pinned && (
@@ -209,11 +214,7 @@ export const ContentRow = memo(function ContentRow({
                 <ExternalLink size={11} className="shrink-0" />
               </button>
             </Tooltip>
-          ) : (
-            <div className="truncate text-[12px] leading-5 text-dim" title={item.file_name}>
-              {item.file_name}
-            </div>
-          )}
+          ) : null}
         </div>
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
           {update?.manual && !item.pinned && (
@@ -259,10 +260,9 @@ export const ContentRow = memo(function ContentRow({
 
 export function RowSkeleton() {
   return (
-    <div className={cn(GRID, "h-[60px] border-t border-line")}>
-      <div className="skeleton h-[18px] w-[18px]" />
+    <div className={cn(GRID, "border-t border-line")} style={{ height: ROW_H }}>
       <div className="flex items-center gap-3">
-        <div className="skeleton h-10 w-10 shrink-0" />
+        <div className="skeleton h-8 w-8 shrink-0" />
         <div className="flex flex-1 flex-col gap-1.5">
           <div className="skeleton h-3.5 w-2/5" />
           <div className="skeleton h-2.5 w-1/4" />

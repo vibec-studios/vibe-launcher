@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, KeyRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog, Skeleton, Spinner, toast } from "@/components/ui";
 import { useT } from "@/i18n";
 import { api, errorMessage, isCancelled } from "@/lib/api";
 import { qk, queryClient } from "@/lib/queries";
 import type { Account, DeviceCode } from "@/lib/types";
-import { PlayerHead } from "@/components/PlayerHead";
 import { copyText } from "@/components/content/util";
 import { CodeView } from "./MsaCodeView";
 import { FallbackLinks, WindowClosed, WindowWaiting } from "./MsaWindowView";
+import { LoginDrop } from "./drop/LoginDrop";
 
 type Mode = "window" | "code";
 type Phase =
@@ -83,6 +83,11 @@ export function MsaDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     onOpenChange(false);
   };
 
+  const uuid = phase.k === "done" ? phase.account.uuid : null;
+  const skin = useMemo(() => (uuid ? { url: `https://mc-heads.net/skin/${uuid}`, slim: false } : undefined), [uuid]);
+  const drop = phase.k === "done" ? "land" : phase.k === "error" ? "crash" : "fall";
+  const ready = !avail.isPending && avail.data === true;
+
   const retry = () => void (phase.k === "error" && phase.mode === "code" ? runCode() : runWindow());
 
   return (
@@ -113,6 +118,7 @@ export function MsaDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
         )
       }
     >
+      {ready && <LoginDrop state={drop} skin={skin} className="mb-4" />}
       {avail.isPending ? (
         <Skeleton className="h-[220px]" />
       ) : avail.data === false || avail.isError ? (
@@ -135,12 +141,11 @@ export function MsaDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <FallbackLinks onWindow={() => void runWindow()} />
         </div>
       ) : phase.k === "done" ? (
-        <div className="flex flex-col items-center gap-3 py-6 text-center animate-fade-in">
-          <div className="relative">
-            <PlayerHead uuid={phase.account.uuid} name={phase.account.username} size={72} />
-            <CheckCircle2 size={22} className="absolute -bottom-2 -right-2 rounded-pill bg-overlay text-ok" />
+        <div className="flex flex-col items-center gap-2 pb-2 text-center animate-fade-in">
+          <div className="flex items-center gap-2 text-title text-text">
+            <CheckCircle2 size={20} className="text-ok" />
+            {phase.account.username}
           </div>
-          <div className="mt-2 text-title text-text">{phase.account.username}</div>
           <p className="text-[13px] text-muted">{t("accounts.msa.success")}</p>
         </div>
       ) : (

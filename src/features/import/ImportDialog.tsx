@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, FileArchive, FolderInput, Upload } from "luci
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Field, Input, Progress, Skeleton } from "@/components/ui";
 import { useT } from "@/i18n";
+import { useBackStep } from "@/app/useBackStep";
 import { api, errorMessage } from "@/lib/api";
 import { formatLoader } from "@/lib/format";
 import { useTask, waitForTask } from "@/lib/queries";
@@ -15,6 +16,7 @@ import { useExternalImport } from "./ExternalImport";
 import { ImportFileList } from "./ImportFileList";
 import { HelpLink } from "@/features/help/HelpButton";
 import { ImportSources } from "./ImportSources";
+import { LauncherPick } from "./LauncherPick";
 import { PACK_EXTENSIONS, useImportDialog, type ImportMode } from "./importStore";
 
 const formatNames: Record<PackFormat, string> = {
@@ -38,6 +40,7 @@ export function ImportDialog() {
   const [name, setName] = useState("");
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const picking = useRef(false);
   const openRef = useRef(open);
   openRef.current = open;
@@ -73,6 +76,11 @@ export function ImportDialog() {
   };
   const backButton = <Button variant="subtle" icon={<ArrowLeft size={16} />} onClick={back}>{t("import.back_to_source")}</Button>;
   const close = () => useImportDialog.setState({ open: false });
+  useBackStep(() => {
+    if (!open || mode === "source" || running) return false;
+    back();
+    return true;
+  });
   const choose = async () => {
     if (picking.current) return;
     picking.current = true;
@@ -113,13 +121,13 @@ export function ImportDialog() {
   };
 
   const p = preview.data;
-  const external = useExternalImport(open && (mode === "launcher" || mode === "folder"), mode === "folder", close);
+  const external = useExternalImport(open && mode === "folder", true, close);
   const selectSource = (source: ImportMode) => {
     setStartError(null);
     useImportDialog.setState({ mode: source });
     if (source === "file") void choose();
   };
-  const externalMode = mode === "launcher" || mode === "folder";
+  const externalMode = mode === "folder";
   const title = mode === "source" ? t("import.title_any")
     : externalMode && external.progressView ? t(external.busy ? "import.progress_title" : "import.finished_title")
     : mode === "file" && (running || p) ? t(running ? "import.progress_title" : "import.review_title")
@@ -142,6 +150,11 @@ export function ImportDialog() {
           <>
             <div className="mr-auto"><HelpLink guide="import" /></div>
             <Button variant="subtle" onClick={close}>{t("common.cancel")}</Button>
+          </>
+        ) : mode === "launcher" ? (
+          <>
+            <div className="mr-auto">{backButton}</div>
+            <div ref={setSlot} className="flex items-center gap-2 empty:hidden" />
           </>
         ) : externalMode ? (
           <>
@@ -170,6 +183,8 @@ export function ImportDialog() {
       <div data-tour="import-body" key={mode}>
         {mode === "source" ? (
           <ImportSources onSelect={selectSource} />
+        ) : mode === "launcher" ? (
+          <LauncherPick onDone={close} actions={slot} />
         ) : externalMode ? (
           external.body
         ) : running ? (

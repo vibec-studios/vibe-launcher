@@ -84,7 +84,7 @@ export function VersionMigration({ id, target, disabled, onCancel, onDone, child
           {error != null && <ErrorState error={error} />}
         </>
       )}
-      <div className="flex justify-end gap-3">
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end gap-3 rounded-b-card border-t border-line bg-surface px-4 py-3">
         <Button variant="subtle" disabled={checking || applying} onClick={preview ? () => setPreview(null) : onCancel}>
           {t(preview ? "versionmove.back" : "common.cancel")}
         </Button>

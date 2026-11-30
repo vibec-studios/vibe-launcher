@@ -8,7 +8,7 @@ export interface TabItem<V extends string> {
   badge?: ReactNode;
 }
 
-/** Tab-Leiste: ruhige Labels, aktive Unterstreichung in Akzentfarbe. */
+/** Tab-Leiste: ruhige Labels, aktiver Tab als dezente Fläche mit Akzent-Symbol. */
 export function Tabs<V extends string>({
   value,
   onChange,
@@ -23,7 +23,7 @@ export function Tabs<V extends string>({
   right?: ReactNode;
 }) {
   return (
-    <div data-part="tabs" className={cn("vl-tabs flex h-11 items-stretch gap-1 border-b border-line", className)} role="tablist">
+    <div data-part="tabs" className={cn("vl-tabs flex h-11 items-center gap-1", className)} role="tablist">
       {items.map((it) => {
         const active = it.value === value;
         return (
@@ -34,8 +34,8 @@ export function Tabs<V extends string>({
             aria-selected={active}
             onClick={() => onChange(it.value)}
             className={cn(
-              "vl-tab flex items-center gap-2 px-3 text-[13.5px] font-semibold transition-colors duration-150",
-              active ? "text-text shadow-[inset_0_-2px_0_var(--accent)]" : "text-muted hover:text-text",
+              "vl-tab flex h-8 items-center gap-2 rounded-ctl px-3 text-[13.5px] font-semibold transition-colors duration-150",
+              active ? "bg-surface2 text-text [&>svg]:text-accent" : "text-muted hover:bg-white/[.04] hover:text-text",
             )}
           >
             {it.icon}

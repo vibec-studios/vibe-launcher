@@ -72,5 +72,6 @@
   "rail.forward": "İleri",
   "rail.no_account": "Giriş yapılmadı",
   "rail.add_account": "Microsoft hesabı ekle",
-  "rail.manage_accounts": "Hesapları yönet"
+  "rail.manage_accounts": "Hesapları yönet",
+  "support.button": "Destek"
 }

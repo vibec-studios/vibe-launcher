@@ -11,8 +11,7 @@ import { openImport } from "@/features/import/importStore";
 import { useVibe } from "@/lib/vibe";
 import { useT } from "@/i18n";
 import { useGreeting, useHomeData } from "./useHomeData";
-import { HomeV2 } from "./v2/HomeV2";
-import { useLiveAppearance } from "@/lib/appearance";
+import { HomeStage } from "./stage/HomeStage";
 import { ContinueCard } from "./Continue";
 import { JumpBackIn, RecentInstances } from "./Recent";
 import { FriendsBlock, VibeNews } from "./Side";
@@ -62,11 +61,10 @@ function Header({ count, loading }: { count: number; loading?: boolean }) {
 }
 
 export function HomePage() {
-  const v2 = useLiveAppearance((s) => s.a.design === "v2");
-  return v2 ? <HomeV2 /> : <ExpertHome />;
+  return <HomeStage />;
 }
 
-function ExpertHome() {
+export function ExpertHome() {
   const vibe = useVibe();
   const [ref, tier] = useTier<HTMLDivElement>();
   const [leftRef, leftHeight] = useHeight<HTMLDivElement>();

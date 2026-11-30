@@ -1,12 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, type Dispatch, type SetStateAction } from "react";
+import { useRef } from "react";
 import { Button, EmptyState, cn } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { ContentItem, ContentUpdate } from "@/lib/types";
-import { ContentRow, GRID, ROW_H, RowSkeleton, SelectBox, type RowActions } from "../ContentRow";
+import { ContentRow, ROW_H, RowSkeleton, type RowActions } from "../ContentRow";
 import { resetOrgFilter } from "../organize/filter";
 import { keyOf } from "./keys";
-import { ColumnHead } from "./parts";
 import type { ContentFilters } from "./useContentFilters";
 
 interface Props {
@@ -14,35 +13,16 @@ interface Props {
   f: ContentFilters;
   pending: boolean;
   selection: Set<string>;
-  setSelection: Dispatch<SetStateAction<Set<string>>>;
   updates: Map<string, ContentUpdate>;
   manualProjects: Set<string>;
   actions: RowActions;
 }
 
-export function ContentGrid({ id, f, pending, selection, setSelection, updates, manualProjects, actions }: Props) {
+export function ContentGrid({ id, f, pending, selection, updates, manualProjects, actions }: Props) {
   const t = useT();
-  const { visible, sort, desc, sortBy } = f;
-  const allVisibleSelected = visible.length > 0 && visible.every((c) => selection.has(keyOf(c)));
-  const headState: "on" | "off" | "mixed" = selection.size === 0 ? "off" : allVisibleSelected ? "on" : "mixed";
+  const { visible } = f;
   return (
     <>
-      {/* Spaltenköpfe (Simple: keine) */}
-      <div role="rowgroup" className={cn(GRID, "h-11 shrink-0 overflow-y-hidden bg-surface text-[12.5px] font-semibold text-muted [scrollbar-gutter:stable]")}>
-        <SelectBox
-          state={headState}
-          label={t("common.select_all")}
-          onClick={() => setSelection(headState === "off" ? new Set(visible.map(keyOf)) : new Set())}
-        />
-        <ColumnHead active={sort === "name"} desc={desc} onClick={() => sortBy("name")}>
-          {t("content.col.name")}
-        </ColumnHead>
-        <ColumnHead active={sort === "version"} desc={desc} onClick={() => sortBy("version")}>
-          {t("content.col.version")}
-        </ColumnHead>
-        <span className="text-right">{t("ipage.ct.col.actions")}</span>
-      </div>
-
       {pending ? (
         <div className="min-h-0 flex-1 overflow-hidden">
           {Array.from({ length: 10 }, (_, i) => (
@@ -51,7 +31,6 @@ export function ContentGrid({ id, f, pending, selection, setSelection, updates, 
         </div>
       ) : visible.length === 0 ? (
         <EmptyState
-          className="border-t border-line"
           icon="search_none"
           title={t("content.no_match")}
           text={t("content.no_match_text")}
@@ -87,13 +66,13 @@ function VirtualRows({ f, selection, updates, manualProjects, actions }: Pick<Pr
     overscan: 10,
   });
   return (
-    <div ref={scrollRef} className="scroll min-h-0 flex-1" role="grid" aria-multiselectable>
+    <div ref={scrollRef} className="scroll min-h-0 flex-1" role="grid" aria-multiselectable data-selecting={selection.size > 0 || undefined}>
       <div className="relative" style={{ height: v.getTotalSize() }}>
         {v.getVirtualItems().map((it) => {
           const item: ContentItem = visible[it.index];
           const key = keyOf(item);
           return (
-            <div key={key} className="absolute inset-x-0" style={{ top: it.start, height: ROW_H }}>
+            <div key={key} className={cn("absolute inset-x-0", it.index === 0 && "[&_.vl-crow]:border-t-0")} style={{ top: it.start, height: ROW_H }}>
               <ContentRow
                 item={item}
                 itemKey={key}

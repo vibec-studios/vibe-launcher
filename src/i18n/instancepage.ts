@@ -41,6 +41,7 @@ export default {
     "ipage.meta.modpack": "Modpack {version}",
     "ipage.meta.modpack_named": "Modpack: {name} {version}",
     "ipage.meta.last_now": "gerade eben gespielt",
+    "ipage.resume": "Weiterspielen",
     "inst.group.existing": "Vorhanden:",
 
     "ipage.notices": "Hinweise",
@@ -114,6 +115,7 @@ export default {
     "ipage.meta.modpack": "Modpack {version}",
     "ipage.meta.modpack_named": "Modpack: {name} {version}",
     "ipage.meta.last_now": "just played",
+    "ipage.resume": "Continue playing",
     "inst.group.existing": "Existing:",
 
     "ipage.notices": "Notices",

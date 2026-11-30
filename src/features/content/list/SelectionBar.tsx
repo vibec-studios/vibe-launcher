@@ -1,9 +1,8 @@
-import { Power, PowerOff, RefreshCw, Trash2, Upload, X } from "lucide-react";
-import { IconButton } from "@/components/ui";
+import { Power, PowerOff, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useT } from "@/i18n";
 import type { ContentItem, ContentKind } from "@/lib/types";
+import { BarButton, SelectionDock } from "@/components/SelectionDock";
 import { SelectionOrgButton } from "../organize/SelectionOrgButton";
-import { BarButton } from "./parts";
 
 interface Props {
   id: string;
@@ -20,29 +19,22 @@ interface Props {
 export function SelectionBar({ id, count, selItems, selUpdates, updatesRunning, setEnabled, update, remove, clear }: Props) {
   const t = useT();
   return (
-    <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center px-3">
-      <div className="flex items-center gap-0.5 rounded-card bg-overlay p-1 pl-3 shadow-e2 animate-slide-up">
-        <span className="mr-2 text-[13px] font-semibold text-text">{t("content.selected", { n: count })}</span>
-        <BarButton icon={<Power size={14} />} onClick={() => setEnabled(selItems, true)} disabled={!selItems.some((c) => !c.enabled)}>
-          {t("content.menu.enable")}
-        </BarButton>
-        <BarButton icon={<PowerOff size={14} />} onClick={() => setEnabled(selItems, false)} disabled={!selItems.some((c) => c.enabled)}>
-          {t("content.menu.disable")}
-        </BarButton>
-        <BarButton icon={<RefreshCw size={14} />} onClick={() => update(selUpdates)} disabled={!selUpdates.length || updatesRunning}>
-          {t("common.update")}
-          {selUpdates.length > 0 && ` (${selUpdates.length})`}
-        </BarButton>
-        <SelectionOrgButton instanceId={id} items={selItems} />
-        <BarButton icon={<Trash2 size={14} />} onClick={() => remove(selItems)} danger>
-          {t("common.remove")}
-        </BarButton>
-        <span className="mx-1 h-5 w-px bg-line2" />
-        <IconButton label={t("content.clear_selection")} tip variant="ghost" size="sm" onClick={clear}>
-          <X size={14} />
-        </IconButton>
-      </div>
-    </div>
+    <SelectionDock label={t("content.selected", { n: count })} clearLabel={t("content.clear_selection")} onClear={clear}>
+      <BarButton icon={<Power size={14} />} onClick={() => setEnabled(selItems, true)} disabled={!selItems.some((c) => !c.enabled)}>
+        {t("content.menu.enable")}
+      </BarButton>
+      <BarButton icon={<PowerOff size={14} />} onClick={() => setEnabled(selItems, false)} disabled={!selItems.some((c) => c.enabled)}>
+        {t("content.menu.disable")}
+      </BarButton>
+      <BarButton icon={<RefreshCw size={14} />} onClick={() => update(selUpdates)} disabled={!selUpdates.length || updatesRunning}>
+        {t("common.update")}
+        {selUpdates.length > 0 && ` (${selUpdates.length})`}
+      </BarButton>
+      <SelectionOrgButton instanceId={id} items={selItems} />
+      <BarButton icon={<Trash2 size={14} />} onClick={() => remove(selItems)} danger>
+        {t("common.remove")}
+      </BarButton>
+    </SelectionDock>
   );
 }
 

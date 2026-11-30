@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowUpCircle, Check, Download, ExternalLink, Gem, Trash2 } from "lucide-react";
 import { loaderNames } from "@/lib/format";
 import type { ClientPackOffer, ClientPacksOverview } from "@/lib/types";
 import { Button, Tooltip, cn } from "@/components/ui";
 import { useT } from "@/i18n";
 import { useExpert } from "@/lib/simple-mode";
-import { ICONS, packName, versionRange } from "./logic";
+import { ICONS, LOGOS, packName, versionRange } from "./logic";
 
 export function PackCard({
   offer: o,
@@ -75,9 +75,7 @@ export function PackCard({
   return (
     <article className={cn("flex min-w-0 flex-col gap-4 rounded-card border bg-surface p-4", inst ? "border-accent/45" : "border-line")}>
       <div className="flex items-start gap-3">
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-ctl bg-surface3", official ? "text-brand" : "text-muted")}>
-          {ICONS[o.id] ?? <Gem size={18} />}
-        </span>
+        <PackLogo id={o.id} official={official} />
         <div className="min-w-0 flex-1">
           <h4 className="break-words text-[16px] font-semibold text-text">{packName(t, o.id)}</h4>
           <p className="mt-1 text-[14px] leading-snug text-muted">{t(`cp.${o.id}.desc`)}</p>
@@ -147,5 +145,16 @@ export function PackCard({
         )}
       </div>
     </article>
+  );
+}
+
+function PackLogo({ id, official }: { id: string; official: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const src = LOGOS[id];
+  if (src && !failed) return <img src={src} alt="" draggable={false} onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-ctl object-cover" />;
+  return (
+    <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-ctl bg-surface3", official ? "text-brand" : "text-muted")}>
+      {ICONS[id] ?? <Gem size={18} />}
+    </span>
   );
 }

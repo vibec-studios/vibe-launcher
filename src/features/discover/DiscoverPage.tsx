@@ -26,6 +26,7 @@ import { ResultList } from "./components/ResultList";
 import { ResultsBar } from "./components/ResultsBar";
 import { SourcePicker } from "./components/SourcePicker";
 import { SimpleTargetBar, TargetBanner } from "./components/TargetBars";
+import { SetTargetBanner } from "@/features/modsets/discover";
 
 
 export function DiscoverPage() {
@@ -149,7 +150,7 @@ function InstanceDiscover() {
   };
 
   const typeItems = (["mod", "modpack", "resourcepack", "shader", "datapack"] as ProjectType[])
-    .filter((v) => simple || !(target && v === "modpack"))
+    .filter((v) => !(search.set && v === "modpack") && (simple || !(target && v === "modpack")))
     .map((v) => ({ value: v, label: t(`discover.tab.${v}`) }));
 
   const sourceValue: Source = storeSource ?? (search.source === "curseforge" ? "curseforge" : "modrinth");
@@ -161,7 +162,9 @@ function InstanceDiscover() {
   return (
     <div className="relative flex h-full flex-col">
       {search.p && <DiscoverProjectOverlay value={search.p} instanceId={search.instance} />}
-      {simple ? (
+      {search.set ? (
+        <SetTargetBanner setId={search.set} />
+      ) : simple ? (
         type !== "modpack" && !simpleNoTarget && !instances.isError && <SimpleTargetBar target={target} options={simpleTargets} />
       ) : (
         search.instance && <TargetBanner instanceId={search.instance} type={effectiveType} />

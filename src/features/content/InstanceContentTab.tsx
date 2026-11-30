@@ -1,7 +1,7 @@
 // OWNER: Frontend-Agent B. Inhalte einer Instanz – aufgebaut wie die Modrinth App:
 //   1. Suche über alles + „Dateien hinzufügen“ + Hauptknopf „Inhalte hinzufügen“
 //   2. Sortierung, Filter-Chips (Alle / Mods / Resourcepacks / Shader · Updates / Aktiv / Deaktiviert), Seite (Mods),
-//      rechts „Alle aktualisieren“, „Neu prüfen“ (F5), Mod-Sets und das Werkzeuge-Menü (Performance-Mods, Ordner)
+//      rechts „Alle aktualisieren“, „Neu prüfen“ (F5), Mod-Sets
 //   3. Tabelle mit Spaltenköpfen (Auswahl, Name, Version, Aktionen) – Klick auf Name/Version sortiert –, virtualisiert
 //      für 300+ Einträge. Mehrfachauswahl mit schwebender Sammelaktionsleiste, Kontextmenü, optimistisches Aktivieren,
 //      Drag & Drop (.jar -> Mods, .zip -> Resourcepacks bzw. Shader im Shader-Filter).
@@ -78,33 +78,30 @@ export function InstanceContentTab({ instance, initialType = "all" }: { instance
   const openPerf = () => setPerfOpen(true);
 
   return (
-    <div className="@container flex h-full min-h-0 flex-col gap-3 px-6 pb-4 pt-4 outline-none" tabIndex={-1} onKeyDown={onKeyDown}>
-      {/* 1. Suche + Hinzufügen (leer: alles steht im Leerzustand, keine „0 Inhalte durchsuchen“-Suche) */}
-      {!empty && <ContentSearchRow id={id} kinds={kinds} text={f.text} setText={f.setText} total={total} toDiscover={toDiscover} />}
-
-      {/* 2. Sortierung, Filter-Chips, Aktionen */}
+    <div className="@container flex h-full min-h-0 flex-col outline-none" tabIndex={-1} onKeyDown={onKeyDown}>
       {!empty && (
-        <FilterRow id={id} kinds={kinds} known={known} total={all.length} f={f}>
-          <ToolsGroup
-            id={id}
-            kinds={kinds}
-            vanilla={vanilla}
-            simple={simple}
-            all={all}
-            selItems={selItems}
-            updatesAll={counts.updatesAll}
-            updTask={updTask}
-            updateAll={() => update(all.filter((c) => updates.has(keyOf(c))))}
-            setEnabled={(l, v) => void setEnabled(l, v)}
-            openFolder={openFolder}
-            openPerf={openPerf}
-            openQuickMod={setQuickMod}
-          />
-        </FilterRow>
+        <ContentSearchRow id={id} kinds={kinds} text={f.text} setText={f.setText} total={total} toDiscover={toDiscover}>
+          <FilterRow id={id} kinds={kinds} known={known} total={all.length} f={f}>
+            <ToolsGroup
+              id={id}
+              simple={simple}
+              all={all}
+              selItems={selItems}
+              updatesAll={counts.updatesAll}
+              updTask={updTask}
+              updateAll={() => update(all.filter((c) => updates.has(keyOf(c))))}
+              setEnabled={(l, v) => void setEnabled(l, v)}
+            />
+          </FilterRow>
+        </ContentSearchRow>
       )}
       {perfOpen && <PerfDialog instance={instance} onClose={() => setPerfOpen(false)} />}
       <OrgDialogsHost instanceId={id} items={all} />
-      {!empty && <UnusedNotice data={f.orgQ.data} />}
+      {!empty && (
+        <div className="px-4 pb-3 empty:hidden">
+          <UnusedNotice data={f.orgQ.data} />
+        </div>
+      )}
       {quickMod && <QuickModDialog instance={instance} tool={quickMod} onClose={() => setQuickMod(null)} />}
 
       {/* 3. Tabelle */}
@@ -114,8 +111,8 @@ export function InstanceContentTab({ instance, initialType = "all" }: { instance
         <div
           data-tour="content-list"
           className={cn(
-            "flex min-h-0 flex-col overflow-hidden rounded-card border bg-panel",
-            empty ? "flex-1 border-dashed border-line2" : failed || pending || visible.length === 0 ? "flex-1 border-line" : "flex-initial border-line",
+            "flex min-h-0 flex-1 flex-col overflow-hidden",
+            !empty && "border-t border-line",
           )}
         >
           {failed ? (
@@ -130,7 +127,7 @@ export function InstanceContentTab({ instance, initialType = "all" }: { instance
               }
             />
           ) : (
-            <ContentGrid id={id} f={f} pending={pending} selection={selection} setSelection={setSelection} updates={updates} manualProjects={manualProjects} actions={actions} />
+            <ContentGrid id={id} f={f} pending={pending} selection={selection} updates={updates} manualProjects={manualProjects} actions={actions} />
           )}
         </div>
 

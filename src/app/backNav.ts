@@ -15,13 +15,34 @@ export function interceptBack(h: Handler): () => void {
   };
 }
 
-/** Ein Schritt zurück: zuerst Overlays, sonst Browser-History. */
+function closeTopDialog() {
+  const open = document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]');
+  if (!open.length) return false;
+  const top = open[open.length - 1];
+  top.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+  return true;
+}
+
+/** Ein Schritt zurück: zuerst Overlays, dann ein offener Dialog, sonst Browser-History. */
 export function goBack() {
   for (let i = handlers.length - 1; i >= 0; i--) if (handlers[i]()) return;
+  if (closeTopDialog()) return;
   router.history.back();
 }
 
+const forwards: Handler[] = [];
+
+export function interceptForward(h: Handler): () => void {
+  forwards.push(h);
+  return () => {
+    const i = forwards.lastIndexOf(h);
+    if (i >= 0) forwards.splice(i, 1);
+  };
+}
+
 export function goForward() {
+  for (let i = forwards.length - 1; i >= 0; i--) if (forwards[i]()) return;
+  if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
   router.history.forward();
 }
 

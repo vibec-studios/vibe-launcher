@@ -3,13 +3,10 @@ import { useT } from "@/i18n";
 import { TaskDock } from "./TaskDock";
 import { UpdateButton } from "./UpdateNotice";
 import { AccountMenu } from "./AccountMenu";
-import { FriendsPanelToggle } from "@/features/social/FriendsPanelToggle";
 import { goBack, goForward } from "./backNav";
 import { RunningGames, usePageTitle } from "./nav";
 import { WindowControls } from "./WindowControls";
-import { FeedbackButton } from "@/features/feedback/FeedbackButtons";
-import { TicketsButton } from "@/features/tickets/TicketsButton";
-import { HelpButton } from "@/features/help/HelpButton";
+import { SupportMenu } from "./SupportMenu";
 
 // ------------------------------------------------------------------ Topbar
 
@@ -34,10 +31,7 @@ export function Topbar() {
       <div className="flex items-center gap-1.5 pr-3">
         <UpdateButton />
         <TaskDock />
-        <HelpButton />
-        <FeedbackButton />
-        <TicketsButton />
-        <FriendsPanelToggle />
+        <SupportMenu />
         <span className="mx-0.5 h-5 w-px bg-line2" aria-hidden />
         <RunningGames />
         <AccountMenu />

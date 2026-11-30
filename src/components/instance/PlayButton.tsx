@@ -1,5 +1,6 @@
 // Spielen/Stoppen-Knopf mit Live-Zustand. Während der Vorbereitung zeigt er den Fortschritt der laufenden
 // Aufgabe direkt im Knopf und lässt sich abbrechen.
+import type { ReactNode } from "react";
 import { memo } from "react";
 import { Play, Square, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -19,8 +20,10 @@ export const PlayButton = memo(function PlayButton({
   size = "md",
   subtle,
   className,
+  extra,
 }: {
   instance: Instance;
+  extra?: ReactNode;
   size?: "lg" | "md" | "icon";
   /** Zurückhaltend (grau), Akzent erst beim Hover über der umgebenden `group` */
   subtle?: boolean;
@@ -151,18 +154,18 @@ export const PlayButton = memo(function PlayButton({
     <Button
       variant="accent"
       size={size === "lg" ? "lg" : "md"}
-      className={cn(h, afk && "rounded-r-none", className)}
+      className={cn(h, (afk || extra) && "rounded-r-none", className)}
       icon={<Play size={15} fill="currentColor" />}
       onClick={() => launch(instance)}
     >
       {t("common.play")}
     </Button>
   );
-  if (!afk) return play;
+  if (!afk && !extra) return play;
   return (
     <div className="flex items-stretch">
       {play}
-      <AfkSplitTrigger instance={instance} />
+      <AfkSplitTrigger instance={instance} extra={extra} afk={afk} />
     </div>
   );
 });

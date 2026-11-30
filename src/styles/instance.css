@@ -1,0 +1,43 @@
+.vl-crow {
+  --crow-mute: saturate(0.7) brightness(0.85);
+}
+
+.vl-crow .vl-crow-icon {
+  filter: var(--crow-mute);
+  transition: filter 0.2s var(--ease-out);
+}
+
+.vl-crow .vl-switch[data-state="checked"] {
+  background: color-mix(in srgb, var(--accent) 62%, var(--surface-3));
+}
+
+.vl-crow:is(:hover, :focus-within, [aria-selected="true"]) .vl-crow-icon {
+  filter: none;
+}
+
+.vl-crow:is(:hover, :focus-within, [aria-selected="true"]) .vl-switch[data-state="checked"] {
+  background: var(--accent);
+}
+
+.vl-side-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.vl-crow :is(.vl-crow-sel, .vl-crow-pic) {
+  transition: opacity 0.12s var(--ease-out);
+}
+
+.vl-crow .vl-crow-sel {
+  opacity: 0;
+}
+
+.vl-crow:is(:hover, :focus-within, [aria-selected="true"]) .vl-crow-sel,
+[data-selecting] .vl-crow .vl-crow-sel {
+  opacity: 1;
+}
+
+.vl-crow:is(:hover, :focus-within, [aria-selected="true"]) .vl-crow-pic,
+[data-selecting] .vl-crow .vl-crow-pic {
+  opacity: 0.12;
+}

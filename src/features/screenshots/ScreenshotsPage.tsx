@@ -2,12 +2,10 @@
 // virtualisierten, rahmenlosen Raster nach Datum gruppiert (neueste zuerst), Lightbox, Kontextmenü (Kopieren, im Ordner
 // zeigen, Löschen). Lädt nur Vorschaubilder. Leer mit Filter: Weg zurück zu allen Instanzen bzw. in den Ordner.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 import { useInstances } from "@/lib/queries";
 import type { Screenshot } from "@/lib/types";
 import { formatBytes, formatDate, imageSrc } from "@/lib/format";
-import { ErrorState, confirm, toast } from "@/components/ui";
+import { ErrorState } from "@/components/ui";
 import { useT } from "@/i18n";
 import { Lightbox } from "@/components/ui/Lightbox";
 import { useScreenshots, useShotFocus } from "./shots";
@@ -19,10 +17,12 @@ import { useShotGrid } from "./hooks/useShotGrid";
 import { ShotsEmpty } from "./components/ShotsEmpty";
 import { ShotsGrid, ShotsSkeleton } from "./components/ShotsGrid";
 import { ShotsToolbar } from "./components/ShotsToolbar";
+import { ShotsSelectionBar } from "./components/ShotsSelectionBar";
+import { useShotSelection } from "./hooks/useShotSelection";
+import { useDeleteShots } from "./hooks/useDeleteShots";
 
 export function ScreenshotsPage() {
   const t = useT();
-  const qc = useQueryClient();
   const { instance } = route.useSearch();
   const { data: instances = [] } = useInstances();
   const q = useScreenshots(null);
@@ -55,21 +55,10 @@ export function ScreenshotsPage() {
     if (n !== undefined) setLightbox(n);
   }, [focus, q.data, indexOf]);
 
-  const onDelete = useCallback(
-    async (s: Screenshot) => {
-      const ok = await confirm({ title: t("shots.delete.title"), text: s.file_name, confirmLabel: t("common.delete"), danger: true });
-      if (!ok) return;
-      try {
-        await api.screenshotDelete(s.path);
-        qc.setQueryData<Screenshot[]>(["screenshots", "all"], (l) => l?.filter((x) => x.path !== s.path));
-        qc.invalidateQueries({ queryKey: ["screenshots"] });
-        toast.success(t("shots.deleted"), s.file_name);
-      } catch (e) {
-        toast.error(e, t("shots.delete_failed"));
-      }
-    },
-    [qc, t],
-  );
+  const deleteShots = useDeleteShots();
+  const onDelete = useCallback((s: Screenshot) => void deleteShots([s]), [deleteShots]);
+  const { sel, items: selected, pick, clear, selectAll } = useShotSelection(shots);
+  const onBulkDelete = useCallback(async (list: Screenshot[]) => (await deleteShots(list)) && clear(), [deleteShots, clear]);
 
   const images = useMemo(
     () =>
@@ -98,12 +87,12 @@ export function ScreenshotsPage() {
   ];
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <ShotsToolbar q={q} count={shots.length} instance={instance} sharing={sharing} filterOptions={filterOptions} onCloud={() => setCloudOpen(true)} />
 
       <div ref={scrollRef} data-tour="gallery-grid" className="scroll min-h-0 flex-1 px-6 pb-8">
         {q.isError && !q.data ? (
-          <div className="mt-3 rounded-panel bg-surface">
+          <div className="mt-3 rounded-card border border-line bg-panel">
             <ErrorState error={q.error} onRetry={() => q.refetch()} />
           </div>
         ) : !q.data ? (
@@ -120,9 +109,13 @@ export function ScreenshotsPage() {
             onOpen={onOpen}
             onDelete={onDelete}
             onShare={sharing ? setShareShot : undefined}
+            sel={sel}
+            onPick={pick}
           />
         )}
       </div>
+
+      {selected.length > 0 && <ShotsSelectionBar items={selected} total={shots.length} onSelectAll={selectAll} onDelete={onBulkDelete} onClear={clear} />}
 
       <Lightbox
         images={images}

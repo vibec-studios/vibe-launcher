@@ -1,4 +1,5 @@
 pub mod appearance;
+pub mod lobby;
 pub mod auth;
 pub mod bedrock;
 pub mod content;

@@ -28,7 +28,7 @@ export function LegacyAddressNotice({ instance, list, locked }: { instance: Inst
     }
   };
   return (
-    <div role="status" className="mx-6 mb-2 flex items-center gap-3 rounded-card bg-brand/[.07] px-3.5 py-2.5">
+    <div role="status" className="mx-4 mb-3 flex shrink-0 items-center gap-3 rounded-card bg-brand/[.07] px-3.5 py-2.5">
       <Info size={16} className="shrink-0 text-brand" />
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold text-text">{t("notice.servers.title")}</div>

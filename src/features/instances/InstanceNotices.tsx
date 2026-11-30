@@ -173,7 +173,7 @@ export function InstanceNotices({ instance, tab }: { instance: Instance; tab: st
   if (!pack && !remote && !updates && !deps.length && !missing.length && !manualUpdates.length && !setNews.length && !loosePacks.length && !ram.suggestion) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-6 pt-4" role="group" aria-label={t("ipage.notices")}>
+    <div className="flex flex-wrap items-center justify-end gap-2 py-1.5" role="group" aria-label={t("ipage.notices")}>
       {/* Simple: kein technisches Abhängigkeits-Panel; der Hinweis öffnet direkt „Probleme beheben“ (der Knopf im Kopf bleibt) */}
       {deps.length > 0 && simple && (
         <Chip tone={depErrors ? "danger" : "warn"} icon={<AlertTriangle size={15} />} tip={t("fix.button_hint")} onClick={() => openAutofix({ instanceId: id })}>

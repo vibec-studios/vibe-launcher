@@ -18,6 +18,7 @@
   "sets.way.import_text": "Wklej kod albo otwórz plik zestawu",
   "sets.no_match": "Żaden zestaw nie pasuje do „{q}”",
   "sets.count": "Elementy: {n}",
+  "sets.total": "Zestawy: {n}",
   "sets.count_1": "1 element",
   "sets.used_by": "w instancjach: {n}",
   "sets.used_by_1": "w 1 instancji",

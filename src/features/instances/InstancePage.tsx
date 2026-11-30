@@ -7,7 +7,7 @@ import { useInstance } from "@/lib/queries";
 import type { Instance } from "@/lib/types";
 import type { InstanceTab } from "@/app/router";
 import { instanceAccent } from "@/lib/format";
-import { ErrorState, Tabs, cn } from "@/components/ui";
+import { ErrorState, Tabs } from "@/components/ui";
 import { InstanceContentTab, type TypeFilter } from "@/features/content/InstanceContentTab";
 import { LogsTab } from "@/features/logs/LogsTab";
 import { useT } from "@/i18n";
@@ -31,7 +31,8 @@ import { BedrockInstanceView } from "@/features/bedrock/BedrockInstanceView";
 import { CrashBanner } from "./page/CrashBanner";
 import { SubNav, useWorldItems } from "./page/SubNav";
 import { areaOf, useLastSub, type Area } from "./page/areas";
-import { route, wrap } from "./page/route";
+import { route } from "./page/route";
+import { box, toolRow } from "./page/ListPanel";
 
 export function InstancePage() {
   const { id } = route.useParams();
@@ -98,7 +99,7 @@ function InstanceView({ inst, tab }: { inst: Instance; tab: InstanceTab }) {
           <Tabs<Area | "">
             value={area}
             onChange={(a) => a && openArea(a)}
-            className="-mx-3 h-11! gap-1 border-b-0"
+            className="h-11! gap-1 border-b-0"
             items={(
               [
                 { value: "content", label: t("ipage.tab.content"), icon: <Boxes size={15} /> },
@@ -110,7 +111,7 @@ function InstanceView({ inst, tab }: { inst: Instance; tab: InstanceTab }) {
             ).filter((it) => !simpleHides.instanceArea(simple, it.value))}
           />
         }
-        notices={<InstanceNotices instance={inst} tab={active} />}
+        aside={<InstanceNotices instance={inst} tab={active} />}
       />
       <CrashBanner instance={inst} />
       <VibeyEolNotice instance={inst} />
@@ -118,12 +119,12 @@ function InstanceView({ inst, tab }: { inst: Instance; tab: InstanceTab }) {
         <PlayLinkBar instanceId={inst.id} className="border-b border-line" />
       </div>
       <PackSyncBar instance={inst} className="border-b border-line" />
-      <div className="relative min-h-0 flex-1">
+      <div className={box}>
         {area === "content" ? (
           <InstanceContentTab instance={inst} initialType={initialType} />
         ) : area === "worlds" ? (
           <div className="flex h-full flex-col">
-            <div className={cn(wrap, "flex h-[60px] shrink-0 items-center gap-2 pt-3")}>
+            <div className={toolRow}>
               <SubNav items={worldItems} value={active} onChange={setTab} />
               <div ref={setSlot} className="flex min-w-0 flex-1 items-center gap-2" />
             </div>

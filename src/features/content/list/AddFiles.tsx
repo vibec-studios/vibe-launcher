@@ -1,4 +1,5 @@
 import { ChevronDown, FilePlus2, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button, DropdownItem, DropdownMenu, SearchInput, toast } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { ContentKind } from "@/lib/types";
@@ -40,31 +41,35 @@ interface SearchRowProps {
   setText: (v: string) => void;
   total: number;
   toDiscover: () => void;
+  children?: ReactNode;
 }
 
-export function ContentSearchRow({ id, kinds, text, setText, total, toDiscover }: SearchRowProps) {
+export function ContentSearchRow({ id, kinds, text, setText, total, toDiscover, children }: SearchRowProps) {
   const t = useT();
   return (
-    <div className="flex shrink-0 items-center gap-2">
-      <SearchInput
-        value={text}
-        onChange={setText}
-        placeholder={t("ipage.ct.search", { n: total })}
-        className="min-w-[160px] flex-1"
-      />
-      <DropdownMenu
-        trigger={
-          <Button variant="ghost" data-tour="content-add-files" icon={<FilePlus2 size={15} />} className="data-[state=open]:bg-surface3">
-            <span className="hidden @min-[760px]:inline">{t("content.add_files_short")}</span>
-            <ChevronDown size={14} className="text-dim" />
-          </Button>
-        }
-      >
-        <AddFilesItems id={id} kinds={kinds} />
-      </DropdownMenu>
-      <Button variant="accent" data-tour="content-add" icon={<Plus size={16} />} onClick={toDiscover}>
-        {t("content.add")}
-      </Button>
+    <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3">
+      <SearchInput value={text} onChange={setText} placeholder={t("ipage.ct.search", { n: total })} className="min-w-[160px] max-w-[300px] flex-1" />
+      {children}
+      <div className="flex shrink-0 items-stretch">
+        <Button variant="accent" data-tour="content-add" icon={<Plus size={16} />} className="rounded-r-none" onClick={toDiscover}>
+          {t("content.add")}
+        </Button>
+        <DropdownMenu
+          align="end"
+          trigger={
+            <button
+              data-tour="content-add-files"
+              aria-label={t("content.add_files_short")}
+              title={t("content.add_files_short")}
+              className="grid w-9 place-items-center rounded-r-ctl border-l border-black/15 bg-accent text-[var(--on-accent)] transition-[filter] hover:brightness-110"
+            >
+              <ChevronDown size={15} />
+            </button>
+          }
+        >
+          <AddFilesItems id={id} kinds={kinds} />
+        </DropdownMenu>
+      </div>
     </div>
   );
 }

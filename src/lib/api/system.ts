@@ -7,6 +7,7 @@ export const systemApi = {
   settingsSet: (settings: T.Settings) => call<T.Settings>("settings_set", { settings }),
   /** Hintergrund-Datei in den Datenordner kopieren; gibt den neuen Pfad zurück. */
   appearanceImportBackground: (path: string, slot: "image" | "video") => call<string>("appearance_import_background", { path, slot }),
+  lobbyTextures: () => call<{ textures: Record<string, string> }>("lobby_textures"),
   appearanceThemeWrite: (path: string, content: string) => call<void>("appearance_theme_write", { path, content }),
   appearanceThemeRead: (path: string) => call<string>("appearance_theme_read", { path }),
   appearanceThemeExtSave: (id: string, content: string) => call<void>("appearance_theme_ext_save", { id, content }),

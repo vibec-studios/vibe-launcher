@@ -7,7 +7,6 @@ import {
   Copy,
   CopyPlus,
   FolderOpen,
-  FolderTree,
   ImageIcon,
   Palette,
   Play,
@@ -47,7 +46,6 @@ import { accentPalette, instanceAccent } from "@/lib/format";
 import type { Instance } from "@/lib/types";
 import { useT } from "@/i18n";
 import {
-  FOLDERS,
   createShortcut,
   killInstance,
   openExport,
@@ -123,52 +121,10 @@ function MenuBody({ instance: i, kit, onPage, onDeleted, onEdit }: { instance: I
           {t("inst.open")}
         </Item>
       )}
-      {bedrock ? (
-        <Item icon={<FolderOpen size={14} />} onSelect={() => bedrockApi.openFolder(i.id).catch((e) => toast.error(e))}>
-          {t("common.open_folder")}
-        </Item>
-      ) : (
-        <Sub icon={<FolderOpen size={14} />} label={t("common.open_folder")}>
-          {FOLDERS.map((f) => (
-            <Item key={f || "root"} icon={f ? <FolderTree size={14} /> : <FolderOpen size={14} />} onSelect={() => openFolder(i, f)}>
-              {f ? <span>{f}</span> : t("inst.folder.game")}
-            </Item>
-          ))}
-        </Sub>
-      )}
-      <Sep />
-      <Item icon={<Copy size={14} />} disabled={bedrock && running} onSelect={() => actions.duplicate(i)}>
-        {t("inst.duplicate")}
+      {!onPage && <Sep />}
+      <Item icon={<FolderOpen size={14} />} onSelect={() => (bedrock ? bedrockApi.openFolder(i.id).catch((e) => toast.error(e)) : openFolder(i))}>
+        {t("common.open_folder")}
       </Item>
-      {!bedrock && (
-        <Item icon={<Upload size={14} />} onSelect={() => openExport(i)}>
-          {t("inst.export")}
-        </Item>
-      )}
-      {!bedrock && (
-        <Item icon={<PackageOpen size={14} />} onSelect={() => openPackUpdate(i)}>
-          {t("packupd.menu")}
-        </Item>
-      )}
-      {vibe.sharing && !bedrock && (
-        <Item icon={<Share2 size={14} />} onSelect={() => openShare(i.id)}>
-          {t("social.share.menu")}
-        </Item>
-      )}
-      <Sub icon={<LinkIcon size={14} />} label={t("inst.shortcut")}>
-        <Item icon={<Monitor size={14} />} onSelect={() => createShortcut(i, "desktop")}>
-          {t("inst.shortcut.desktop")}
-        </Item>
-        <Item icon={<LayoutList size={14} />} onSelect={() => createShortcut(i, "start_menu")}>
-          {t("inst.shortcut.start_menu")}
-        </Item>
-      </Sub>
-      {!bedrock && servers && (
-        <Item icon={<ServerIcon size={14} />} onSelect={() => openNewServer(i.id)}>
-          {t("srv.host_instance")}
-        </Item>
-      )}
-      <Sep />
       {onEdit ? (
         <Item icon={<SlidersHorizontal size={14} />} onSelect={onEdit}>
           {t("ipage.menu.edit")}
@@ -211,12 +167,45 @@ function MenuBody({ instance: i, kit, onPage, onDeleted, onEdit }: { instance: I
           </Sub>
         </>
       )}
+      <Sub icon={<LinkIcon size={14} />} label={t("inst.shortcut")}>
+        <Item icon={<Monitor size={14} />} onSelect={() => createShortcut(i, "desktop")}>
+          {t("inst.shortcut.desktop")}
+        </Item>
+        <Item icon={<LayoutList size={14} />} onSelect={() => createShortcut(i, "start_menu")}>
+          {t("inst.shortcut.start_menu")}
+        </Item>
+      </Sub>
       <Sep />
+      {vibe.sharing && !bedrock && (
+        <Item icon={<Share2 size={14} />} onSelect={() => openShare(i.id)}>
+          {t("social.share.menu")}
+        </Item>
+      )}
+      {!bedrock && (
+        <Item icon={<Upload size={14} />} onSelect={() => openExport(i)}>
+          {t("inst.export")}
+        </Item>
+      )}
+      {!bedrock && servers && (
+        <Item icon={<ServerIcon size={14} />} onSelect={() => openNewServer(i.id)}>
+          {t("srv.host_instance")}
+        </Item>
+      )}
+      {!bedrock && <Sep />}
+      <Item icon={<Copy size={14} />} disabled={bedrock && running} onSelect={() => actions.duplicate(i)}>
+        {t("inst.duplicate")}
+      </Item>
+      {!bedrock && (
+        <Item icon={<PackageOpen size={14} />} onSelect={() => openPackUpdate(i)}>
+          {t("packupd.menu")}
+        </Item>
+      )}
       {!bedrock && (
         <Item icon={<Wrench size={14} />} disabled={running || phase === "busy"} onSelect={() => repairInstance(i)}>
           {t("inst.repair")}
         </Item>
       )}
+      <Sep />
       <Item icon={<Trash2 size={14} />} danger disabled={running} onSelect={() => actions.remove(i, onDeleted)}>
         {t("common.delete")}
       </Item>

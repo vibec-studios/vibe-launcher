@@ -98,7 +98,7 @@ export function useRefreshShortcut(id: string) {
   }, [id]);
 }
 
-export function RefreshButton({ instanceId, variant = "toolbar", className }: { instanceId: string; variant?: "toolbar" | "empty"; className?: string }) {
+export function RefreshButton({ instanceId, variant = "toolbar", className, iconOnly }: { instanceId: string; variant?: "toolbar" | "empty"; className?: string; iconOnly?: boolean }) {
   const bar = variant === "toolbar";
   const t = useT();
   const entry = useRefresh((s) => s[instanceId]);
@@ -121,7 +121,7 @@ export function RefreshButton({ instanceId, variant = "toolbar", className }: { 
   return (
     // Ergebnis als kleine Blase unter dem Knopf: der Knopf behält seine Breite, der Kopf springt nicht
     <div className="relative shrink-0">
-      <Tooltip content={r ? null : t("ipage.refresh.hint")} side="bottom">
+      <Tooltip content={r && !iconOnly ? null : iconOnly ? `${t("ipage.refresh")} (F5)` : t("ipage.refresh.hint")} side="bottom">
         <Button
           variant={bar ? "subtle" : "ghost"}
           size={bar ? "sm" : "md"}
@@ -132,10 +132,16 @@ export function RefreshButton({ instanceId, variant = "toolbar", className }: { 
           icon={icon}
           // Während des Laufs nicht ausgegraut (wirkt sonst wie „geht nicht“), nur nicht klickbar
           // Feste Mindestbreite: „Neu prüfen“ / „Prüfe …“ / „Geprüft“ verschieben die Leiste nicht
-          className={cn(bar ? "min-w-[112px] justify-start px-2.5 data-[state=open]:bg-white/[.07]" : "min-w-[132px]", "disabled:opacity-100", r && bar && "text-text", className)}
+          aria-label={iconOnly ? t("ipage.refresh") : undefined}
+          className={cn(
+            iconOnly ? "w-9 justify-center px-0" : bar ? "min-w-[112px] justify-start px-2.5 data-[state=open]:bg-white/[.07]" : "min-w-[132px]",
+            "disabled:opacity-100",
+            r && bar && "text-text",
+            className,
+          )}
           onClick={() => void refreshInstance(instanceId)}
         >
-          {running ? t("ipage.refresh.running") : r ? t("ipage.refresh.done") : t("ipage.refresh")}
+          {iconOnly ? null : running ? t("ipage.refresh.running") : r ? t("ipage.refresh.done") : t("ipage.refresh")}
         </Button>
       </Tooltip>
       <div role="status" aria-live="polite" className={cn("pointer-events-none absolute top-full z-30 mt-2", bar ? "right-0" : "left-1/2 -translate-x-1/2")}>

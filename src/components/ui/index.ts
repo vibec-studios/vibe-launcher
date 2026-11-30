@@ -16,3 +16,4 @@ export { pageWrap } from "./page";
 export * from "./PageLayout";
 export * from "./Choice";
 export * from "./pixel/PixelIcon";
+export * from "./SplitButton";

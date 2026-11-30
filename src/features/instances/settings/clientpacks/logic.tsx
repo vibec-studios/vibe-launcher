@@ -13,7 +13,13 @@ export const cpk = {
   plan: (mc: string, loader: LoaderKind) => ["client-packs", "plan", mc, loader] as const,
 };
 
-/** Neutrale Icons (kein Branding fremder Clients). */
+export const LOGOS: Record<string, string> = {
+  norisk: "https://norisk.gg/icon-192.png",
+  "norisk-mini": "https://norisk.gg/icon-192.png",
+  essential: "https://cdn.modrinth.com/data/k2ZPuTBm/7f7ac7cf2a46d5f02e9644372c44b3095ad61ffb_96.webp",
+};
+
+/** Ersatz-Icons, falls ein Logo nicht lädt. */
 export const ICONS: Record<string, ReactNode> = {
   norisk: <Zap size={18} />,
   "norisk-mini": <Zap size={15} />,

@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Boxes, Check, Pencil, Trash2, Users } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { MetaChip } from "@/components/instance/MetaChip";
 import { ProjectIcon } from "@/components/content/ProjectIcon";
 import { Button, IconButton, Input, toast } from "@/components/ui";
 import { useT } from "@/i18n";
@@ -21,8 +22,8 @@ export function EntryRow({ e, compat, onRemove }: { e: SetEntry; compat: string 
   const t = useT();
   const nav = useNavigate();
   return (
-    <div className="group flex items-center gap-3 rounded-ctl px-3 py-2 transition-colors duration-100 hover:bg-white/[.03]">
-      <ProjectIcon src={e.icon_url} size={36} />
+    <div className="group flex items-center gap-3 border-t border-line px-4 py-2.5 transition-colors duration-100 first:border-t-0 hover:bg-white/[.025]">
+      <ProjectIcon src={e.icon_url} size={32} />
       <button className="min-w-0 flex-1 text-left" onClick={() => nav({ to: "/discover", search: { p: `${e.source}:${e.project_id}`, source: e.source === "modrinth" ? undefined : e.source } })}>
         <div className="truncate text-[13.5px] font-semibold text-text group-hover:underline">{e.title}</div>
         <div className="truncate text-meta text-muted">
@@ -37,7 +38,7 @@ export function EntryRow({ e, compat, onRemove }: { e: SetEntry; compat: string 
   );
 }
 
-export function NameEditor({ set }: { set: ModSetInfo }) {
+export function NameEditor({ set, extra }: { set: ModSetInfo; extra?: ReactNode }) {
   const t = useT();
   const [edit, setEdit] = useState<null | { name: string; description: string }>(null);
   const save = async () => {
@@ -68,14 +69,14 @@ export function NameEditor({ set }: { set: ModSetInfo }) {
   return (
     <div className="min-w-0 flex-1">
       <button className="group flex max-w-full items-center gap-2 text-left" onClick={() => setEdit({ name: set.name, description: set.description ?? "" })} title={t("sets.rename")}>
-        <h1 className="truncate text-title text-text">{set.name}</h1>
+        <h1 className="truncate text-[26px] font-bold leading-tight tracking-[-0.015em] text-text">{set.name}</h1>
         <Pencil size={14} className="shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100" />
       </button>
       {set.description && <div className="mt-0.5 truncate text-[13px] text-muted">{set.description}</div>}
-      <div className="mt-1 text-meta text-dim">
-        {[countLabel(t, set.entries.length), typeSummary(t, set.entries), set.used_by.length ? (set.used_by.length === 1 ? t("sets.used_by_1") : t("sets.used_by", { n: set.used_by.length })) : null]
-          .filter(Boolean)
-          .join(" · ")}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-muted">
+        <MetaChip icon={<Boxes size={13} />}>{[countLabel(t, set.entries.length), typeSummary(t, set.entries)].filter(Boolean).join(" · ")}</MetaChip>
+        {set.used_by.length > 0 && <MetaChip icon={<Users size={13} />}>{set.used_by.length === 1 ? t("sets.used_by_1") : t("sets.used_by", { n: set.used_by.length })}</MetaChip>}
+        {extra}
       </div>
     </div>
   );

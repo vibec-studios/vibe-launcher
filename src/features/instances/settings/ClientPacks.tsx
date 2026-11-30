@@ -1,6 +1,6 @@
 // Client-Packs: Karten (Name, Kurzbeschreibung, Badge Offiziell/Community, Herkunft bei Community-Packs) mit
 // Installieren/Aktualisieren/Entfernen. Clients schließen sich aus: Beim Wechsel wird nach Bestätigung das alte
-// Pack entfernt (Backend `client_pack_install` mit `replace`). Keine fremden Logos/Brandings – neutrale Icons.
+// Pack entfernt (Backend `client_pack_install` mit `replace`). Logos kommen zur Laufzeit von der Quelle des Anbieters.
 // `ClientPackPicker` ist die kompakte Auswahl im Dialog „Neue Instanz“.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
