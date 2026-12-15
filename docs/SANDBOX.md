@@ -45,10 +45,14 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
 ## Token-Schutz
 
 - Das Spiel bekommt ein **Schein-Token**: Kopf und Nutzdaten des echten JWT, aber eine zufällige Signatur.
-- Die Authlib wird per System-Properties auf den lokalen Proxy (`127.0.0.1:<port>/<host>/…`) umgelenkt:
-  - Authlib 2.x–9.x (ab MC 1.16): `minecraft.api.{auth,account,session,services}.host`
-  - Authlib 10.x (MC 26.x): `minecraft.api.discovery.host`. Im Discovery-Dokument werden die `uri`-Felder auf den
-    Proxy umgeschrieben, `validUris` (Texturen) bleiben unverändert.
+- Die Authlib wird per System-Properties (`minecraft.api.<name>.host`) auf den lokalen Proxy
+  (`127.0.0.1:<port>/<host>/…`) umgelenkt. Welche Namen nötig sind, hängt von der Version ab:
+  4.x auth/account/session/services, 6.x session/services, 7.x–9.x session/services/profiles, 10.x (MC 26.x)
+  discovery. Fehlt eine, ignoriert die Authlib **alle** und schickt das Schein-Token direkt an Mojang. Folge:
+  „Invalid session“, wie mit 1.21.11 passiert. Deshalb liest `authlib::supports` die Namen aus
+  `EnvironmentParser.class` und setzt genau diese. Bei einem unbekannten Namen bleibt der Token-Schutz aus.
+- Authlib 10.x: Im Discovery-Dokument werden die `uri`-Felder auf den Proxy umgeschrieben, `validUris`
+  (Texturen) bleiben unverändert.
 - Der Proxy ersetzt das Schein-Token in Kopfzeilen und Inhalt erst beim Weiterleiten durch das echte. Bei Bedarf
   erneuert er es vorher (`auth.online_account`).
 - Er leitet nur an die Mojang-Hosts aus `http::HOSTS` weiter. Namens-, Skin- und Cape-Änderungen mit Schein-Token
@@ -67,3 +71,5 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
   `VIBE_TEST_PLAN=<plan.json> cargo test --lib sandbox::windows::e2e::game_from_plan -- --ignored --nocapture`.
   Das ist der Test, der zählt: Einfaches Java lief in der Sandbox, Fabric nicht.
 - Proxy gegen die echten Mojang-Server: `cargo test --lib authproxy::tests::live -- --ignored`
+- Host-Erkennung gegen alle Authlibs im Speicher:
+  `VIBE_TEST_META=<meta> cargo test --lib authlib::tests::real -- --ignored --nocapture`

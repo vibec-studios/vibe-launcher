@@ -171,21 +171,15 @@ impl Proxy {
 }
 
 /// Startbefehl umstellen: echtes Token durch das Schein-Token ersetzen, Authlib auf den Proxy lenken.
-pub fn apply(plan: &mut crate::minecraft::launch::LaunchPlan, main_class: &str, real: &str, fake: &str, base: &str) {
+/// `hosts`: (Name, Ziel) aus [`authlib::supports`] – genau die Properties, die diese Authlib erwartet.
+pub fn apply(plan: &mut crate::minecraft::launch::LaunchPlan, main_class: &str, real: &str, fake: &str, base: &str, hosts: &[(String, String)]) {
     for a in plan.args.iter_mut() {
         if a.contains(real) {
             *a = a.replace(real, fake);
         }
     }
-    let props = [
-        ("minecraft.api.auth.host", format!("{base}/authserver.mojang.com")),
-        ("minecraft.api.account.host", format!("{base}/api.mojang.com")),
-        ("minecraft.api.session.host", format!("{base}/sessionserver.mojang.com")),
-        ("minecraft.api.services.host", format!("{base}/api.minecraftservices.com")),
-        ("minecraft.api.discovery.host", format!("{base}/{}/minecraft/client", http::DISCOVERY)),
-    ];
-    for (k, v) in props {
-        crate::sandbox::grants::insert_jvm_prop(&mut plan.args, &mut plan.display, main_class, k, &v);
+    for (k, target) in hosts {
+        crate::sandbox::grants::insert_jvm_prop(&mut plan.args, &mut plan.display, main_class, &format!("minecraft.api.{k}.host"), &format!("{base}/{target}"));
     }
 }
 
@@ -244,12 +238,14 @@ mod tests {
             cwd: ".".into(),
             display: "java -Xmx1G Main --accessToken ••••••".into(),
         };
-        apply(&mut plan, "Main", "REALTOKEN123", "FAKE", "http://127.0.0.1:5");
+        let hosts: Vec<(String, String)> = ["session", "services", "profiles"].iter().map(|k| (k.to_string(), authlib::upstream(k).unwrap())).collect();
+        apply(&mut plan, "Main", "REALTOKEN123", "FAKE", "http://127.0.0.1:5", &hosts);
         assert!(!plan.args.iter().any(|a| a.contains("REALTOKEN123")));
         assert_eq!(plan.args[plan.args.len() - 1], "token:FAKE:abc");
         assert!(plan.args.contains(&"-Dminecraft.api.session.host=http://127.0.0.1:5/sessionserver.mojang.com".to_string()));
-        assert!(plan.args.contains(&"-Dminecraft.api.discovery.host=http://127.0.0.1:5/discovery.minecraftservices.com/minecraft/client".to_string()));
+        assert!(plan.args.contains(&"-Dminecraft.api.profiles.host=http://127.0.0.1:5/api.mojang.com".to_string()));
         let main = plan.args.iter().position(|a| a == "Main").unwrap();
-        assert!(plan.args[..main].iter().filter(|a| a.starts_with("-Dminecraft.api.")).count() == 5);
+        assert!(plan.args[..main].iter().filter(|a| a.starts_with("-Dminecraft.api.")).count() == 3);
+        assert_eq!(authlib::upstream("discovery").unwrap(), "discovery.minecraftservices.com/minecraft/client");
     }
 }

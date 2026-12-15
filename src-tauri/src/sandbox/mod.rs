@@ -102,17 +102,21 @@ async fn protect_token(state: &AppState, prep: &Prepared, plan: &mut LaunchPlan,
         line(LogLevel::Warn, "Token-Schutz: aus – in der Sandbox braucht er die einmalige Windows-Freigabe (Einstellungen → Sicherheit).");
         return;
     }
-    match authproxy::authlib::supports(&plan.args) {
-        Some(true) => {}
-        _ => {
+    let hosts = match authproxy::authlib::supports(&plan.args) {
+        authproxy::authlib::Support::Hosts(h) => h,
+        authproxy::authlib::Support::Missing => {
+            line(LogLevel::Launcher, "Token-Schutz: keine Authlib gefunden – aus.");
+            return;
+        }
+        authproxy::authlib::Support::No => {
             line(LogLevel::Launcher, "Token-Schutz: für diese Minecraft-Version nicht möglich (erst ab 1.16).");
             return;
         }
-    }
+    };
     match authproxy::ensure(state).await {
         Ok(proxy) => {
             let fake = proxy.register(acc);
-            authproxy::apply(plan, &prep.resolved.main_class, &acc.access_token, &fake, &proxy.base());
+            authproxy::apply(plan, &prep.resolved.main_class, &acc.access_token, &fake, &proxy.base(), &hosts);
             line(LogLevel::Launcher, "Token-Schutz: aktiv – Mods sehen nur ein Schein-Token. Realms sowie Namens- und Skinänderungen im Spiel gehen damit nicht.");
         }
         Err(e) => line(LogLevel::Warn, &format!("Token-Schutz: Auth-Proxy nicht startbar ({e}) – Start ohne Token-Schutz.")),
