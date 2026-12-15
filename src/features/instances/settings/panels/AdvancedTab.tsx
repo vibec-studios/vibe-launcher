@@ -6,6 +6,7 @@ import { openExport, openFolder, repairInstance, useInstanceActions } from "@/co
 import { useRunPhase } from "@/components/instance/status";
 import { useT } from "@/i18n";
 import { useExpert } from "@/lib/simple-mode";
+import { InstanceSandboxCard } from "@/features/sandbox/InstanceSandboxCard";
 import { closeInstanceSettings } from "../store";
 import type { TabProps } from "./types";
 import { ActionTile, MoreOptions } from "./parts";
@@ -70,6 +71,8 @@ export function AdvancedTab({ instance, d, update }: TabProps) {
           <ActionTile icon={<Wrench size={16} />} title={t("inst.repair")} text={t("isettings.repair.desc")} disabled={running || phase === "busy"} onClick={() => repairInstance(instance)} />
         </div>
       </section>
+
+      <InstanceSandboxCard d={d} update={update} />
 
       {env && (
         <MoreOptions defaultOpen={Object.keys(d.java.env).length > 0}>

@@ -101,6 +101,8 @@ pub struct Settings {
     pub lean: crate::lean::LeanSettings,
     pub vibefix: bool,
     pub custom_loaders: bool,
+    /// Mod-Sandbox und Token-Schutz (standardmäßig an)
+    pub sandbox: crate::sandbox::SandboxSettings,
 }
 
 /// Sicherung vor automatischen Mod-Änderungen. `mode`: "recommended" (Mods, Configs, Optionen) | "mods" | "all" |

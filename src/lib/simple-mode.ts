@@ -16,7 +16,8 @@ export type ExpertFeature =
   | "custom-stores"
   | "update-channel"
   | "tech-details"
-  | "mod-tags";
+  | "mod-tags"
+  | "sandbox-folders";
 
 export type InstanceArea = "content" | "worlds" | "logs" | "files" | "backups";
 
@@ -34,6 +35,7 @@ export const SIMPLE_HIDDEN: readonly ExpertFeature[] = [
   "update-channel",
   "tech-details",
   "mod-tags",
+  "sandbox-folders",
 ];
 
 const NAV: Partial<Record<NavKey, ExpertFeature>> = { servers: "servers" };

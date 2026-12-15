@@ -10,6 +10,7 @@ import { vibeApi } from "./vibe";
 import { filesApi } from "./files";
 import { feedbackApi } from "./feedback";
 import { ticketsApi } from "./tickets";
+import { sandboxApi } from "./sandbox";
 
 export const api = {
   ...instancesApi,
@@ -23,4 +24,5 @@ export const api = {
   ...filesApi,
   ...feedbackApi,
   ...ticketsApi,
+  ...sandboxApi,
 };

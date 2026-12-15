@@ -12,6 +12,8 @@ pub struct JavaOptions {
     /// Umgebungsvariablen für den Spielprozess
     pub env: HashMap<String, String>,
     pub cds: Option<bool>,
+    /// Sandbox für diese Instanz: `None` = globale Einstellung
+    pub sandbox: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]

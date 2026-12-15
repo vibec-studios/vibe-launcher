@@ -2,6 +2,7 @@ import { Skeleton } from "@/components/ui";
 import { AppearanceTab } from "../AppearanceTab";
 import { PrivacyTab } from "@/features/privacy/PrivacyTab";
 import { VibeTab } from "../VibeCard";
+import { SecurityTab } from "@/features/sandbox/SecurityTab";
 import type { SettingsTab } from "../store";
 import type { TabProps } from "../types";
 import { AboutTab } from "../tabs/AboutTab";
@@ -30,6 +31,8 @@ export function TabContent({ tab, s, update }: TabProps & { tab: SettingsTab }) 
       return <VibeTab settings={s} update={update} />;
     case "privacy":
       return <PrivacyTab s={s} update={update} />;
+    case "security":
+      return <SecurityTab s={s} update={update} />;
     case "updates":
       return <UpdatesTab s={s} update={update} />;
     case "about":

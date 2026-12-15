@@ -5,6 +5,15 @@ impl GameManager {
     /// Gestarteten Prozess übernehmen: Ausgabe lesen, auf Ende warten, Zustand melden.
     pub fn attach(&self, state: AppState, run_id: String, mut child: tokio::process::Child) {
         let pid = child.id();
+        let stdout = child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>);
+        let stderr = child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>);
+        let wait = Box::pin(async move { child.wait().await.map(|s| s.code()) });
+        self.attach_spawned(state, run_id, crate::sandbox::Spawned { pid, stdout, stderr, wait });
+    }
+
+    /// Wie [`attach`](Self::attach), für Prozesse, die nicht über `tokio::process` gestartet wurden (Sandbox).
+    pub fn attach_spawned(&self, state: AppState, run_id: String, child: crate::sandbox::Spawned) {
+        let crate::sandbox::Spawned { pid, stdout, stderr, wait } = child;
         let started_ms = crate::util::now_ms();
         let started_sys = std::time::SystemTime::now();
         let st = self.reg.lock().mark_running(&run_id, pid, started_ms);
@@ -15,8 +24,6 @@ impl GameManager {
         apply_launch_behavior(&state, true);
 
         let me = self.me.clone();
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
         let mk_reader = |stream: Option<Box<dyn tokio::io::AsyncRead + Unpin + Send>>, is_err: bool| {
             let me = me.clone();
             let id = run_id.clone();
@@ -48,19 +55,19 @@ impl GameManager {
                 }
             })
         };
-        let r_out = mk_reader(stdout.map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), false);
-        let r_err = mk_reader(stderr.map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), true);
+        let r_out = mk_reader(stdout, false);
+        let r_err = mk_reader(stderr, true);
 
         super::super::resume::record(&state, &run_id, pid);
         tauri::async_runtime::spawn(async move {
-            let status = child.wait().await;
+            let status = wait.await;
             let _ = tokio::time::timeout(Duration::from_secs(3), async {
                 let _ = r_out.await;
                 let _ = r_err.await;
             })
             .await;
             let Some(gm) = me.upgrade() else { return };
-            let code = status.as_ref().ok().and_then(|s| s.code());
+            let code = status.as_ref().ok().copied().flatten();
             gm.finish(state, run_id, instance_id, started_sys, code, status.is_err()).await;
         });
     }

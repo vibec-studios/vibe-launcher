@@ -73,9 +73,37 @@ export interface Settings {
   lean?: { enabled: boolean; reopen: boolean };
   prefer_dgpu?: boolean;
   java_cds?: boolean;
+  /** Mod-Sandbox + Token-Schutz (docs: Sicherheit-Tab). Fehlt bei älteren Backends -> Standard an. */
+  sandbox?: SandboxSettings;
   vibefix?: boolean;
   custom_loaders?: boolean;
 }
+
+/** Zusätzlicher Ordner, auf den Mods in der Sandbox zugreifen dürfen. */
+export interface SandboxFolder {
+  path: string;
+  /** false = nur lesen, true = lesen und schreiben */
+  write: boolean;
+}
+
+export interface SandboxSettings {
+  /** Spiel in einer Windows-AppContainer-Sandbox starten (nur Windows) */
+  enabled: boolean;
+  /** Spiel bekommt nur ein Platzhalter-Token; der Launcher tauscht es lokal gegen das echte */
+  token_protection: boolean;
+  folders: SandboxFolder[];
+}
+
+/** `sandbox_status` */
+export interface SandboxStatus {
+  /** Sandbox auf diesem Betriebssystem verfügbar */
+  supported: boolean;
+  /** Einmalige Freigabe für lokale Verbindungen erteilt; null = nicht nötig/nicht anwendbar */
+  loopback: boolean | null;
+}
+
+/** `sandbox_folder_check`: null = erlaubt, sonst Grund der Ablehnung */
+export type SandboxFolderProblem = "system" | "profile" | "secrets" | "launcher" | "documents_write" | "missing";
 
 export interface StoreConfig {
   id: string;

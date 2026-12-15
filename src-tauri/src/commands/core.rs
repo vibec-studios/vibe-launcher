@@ -113,6 +113,7 @@ pub async fn settings_set(state: State<'_, AppState>, settings: Settings) -> App
     s.sanitize_discord(&icon_dir);
     s.sanitize_mode();
     s.sanitize_notices();
+    s.sandbox.sanitize(&state.paths.root);
     s.save(&state.paths.settings_file())?;
     let icon_key = |a: &crate::settings::Appearance| (a.app_icon.clone(), a.app_icon_color.clone(), a.app_icon_image.clone());
     let icon_changed = icon_key(&state.settings().appearance) != icon_key(&s.appearance);

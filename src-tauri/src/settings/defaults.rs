@@ -50,6 +50,7 @@ impl Default for Settings {
             lean: crate::lean::LeanSettings::default(),
             vibefix: true,
             custom_loaders: false,
+            sandbox: crate::sandbox::SandboxSettings::default(),
         }
     }
 }

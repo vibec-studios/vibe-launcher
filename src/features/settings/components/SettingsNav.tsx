@@ -1,6 +1,6 @@
 import * as D from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
-import { Cloud, Coffee, Download, Gamepad2, HardDrive, Info, Palette, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Cloud, Coffee, Download, Gamepad2, HardDrive, Info, Palette, RefreshCw, ShieldCheck, ShieldHalf, SlidersHorizontal } from "lucide-react";
 import { Tooltip, cn, toast } from "@/components/ui";
 import { SaveIndicator, type SaveState } from "@/components/instance/forms";
 import { setMode, useSimple } from "@/lib/mode";
@@ -17,6 +17,7 @@ const ICONS: Record<SettingsTab, ReactNode> = {
   storage: <HardDrive size={16} />,
   vibe: <Cloud size={16} />,
   privacy: <ShieldCheck size={16} />,
+  security: <ShieldHalf size={16} />,
   updates: <RefreshCw size={16} />,
   about: <Info size={16} />,
 };

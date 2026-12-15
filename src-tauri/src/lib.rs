@@ -25,6 +25,7 @@ pub mod platform;
 pub mod play;
 pub mod portable;
 pub mod remote;
+pub mod sandbox;
 pub mod server;
 pub mod serverpack;
 pub mod settings;
@@ -108,6 +109,7 @@ pub fn run() {
             platform::init(app.handle());
             afk::init(app.handle());
             lean::init(app.handle());
+            sandbox::authproxy::resume(&startup_state);
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 // Schema `vibelauncher://` beim Nutzer registrieren (Installer macht das ebenfalls);

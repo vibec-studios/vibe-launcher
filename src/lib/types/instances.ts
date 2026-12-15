@@ -14,6 +14,8 @@ export interface JavaOptions {
   jvm_args: string | null;
   env: Record<string, string>;
   cds?: boolean | null;
+  /** Mod-Sandbox für diese Instanz; null = globale Einstellung */
+  sandbox?: boolean | null;
 }
 
 export interface WindowOptions {

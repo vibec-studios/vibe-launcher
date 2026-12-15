@@ -86,6 +86,9 @@ pub async fn launch(
         gm.launcher_line(run, LogLevel::Warn, w);
     }
     crate::afk::prepare(state, id, run, &prep, &mut plan).await;
+    #[allow(unused_variables)]
+    let sandbox = crate::sandbox::prepare(state, &inst, &prep, &mut plan, run, &acc, task).await;
+    task.check()?;
     gm.launcher_line(run, LogLevel::Launcher, format!("Startbefehl: {}", plan.display));
     if let Some(cmd) = inst.hooks.pre_launch.as_deref().filter(|c| !c.trim().is_empty()) {
         task.stage("Pre-Launch-Befehl läuft …", Some(0.95));
@@ -99,6 +102,13 @@ pub async fn launch(
     // JVM landen so im Log statt in einem blockierenden Windows-Dialog.
     let program = super::super::java::console_java(&plan.program);
     crate::platform::gpupref::apply_for_launch(&state.paths, settings.prefer_dgpu, &program);
+    #[cfg(windows)]
+    if let Some(c) = sandbox.container.as_ref() {
+        let child = crate::sandbox::spawn(c, &program, &plan)
+            .map_err(|e| AppError::msg(format!("Spiel konnte in der Sandbox nicht gestartet werden ({}): {e}", program.display())))?;
+        gm.attach_spawned(state.clone(), run.to_string(), child);
+        return Ok(());
+    }
     let mut cmd = tokio::process::Command::new(&program);
     cmd.args(&plan.args)
         .current_dir(&plan.cwd)

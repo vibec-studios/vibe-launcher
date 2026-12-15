@@ -1,0 +1,52 @@
+# Mod-Sandbox und Token-Schutz
+
+Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protection`), je Instanz überschreibbar
+(`instance.java.sandbox`: `null` = global). Code: `src-tauri/src/sandbox/`, UI: `src/features/sandbox/`.
+
+## Sandbox (Windows: AppContainer)
+
+- **Ein Container für alle Instanzen** (`VibeLauncher.GameSandbox`). Er darf lesen: `meta/` (Bibliotheken, Assets,
+  Versionen, Natives), `java/`, `tools/` und das Java-Home der Instanz. Lokale Verbindungen sind nur nach der
+  Loopback-Freigabe erlaubt. Diese gilt für den Container und muss deshalb nur einmal erteilt werden.
+- **Je Instanz eine Capability-SID** (`vibeLauncherInstance<hash>`). Nur sie darf den eigenen Instanzordner und
+  `instances/<id>/sandbox/` beschreiben. Instanz A kann Instanz B also nicht verändern.
+- **Abgeschottetes Home:** `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` und `TMP` sowie `-Duser.home` und
+  `-Djava.io.tmpdir` zeigen auf `instances/<id>/sandbox/{home,temp}`. Ein Mod erkennt die Sandbox an
+  `INSIDE_VIBE_SANDBOX=1`.
+- **Geteilte Dateien:** JARs und ZIPs ab 64 KiB können per Hardlink im Speicher liegen (`storage::store`), also
+  dieselbe Datei in mehreren Instanzen und Snapshots sein. Sie bekommen deshalb eine feste DACL ohne Vererbung. Darin
+  dürfen App-SIDs nur lesen. Sonst könnte eine Mod über ihre eigene JAR alle anderen Instanzen infizieren.
+  Deny-Einträge helfen hier nicht: Im AppContainer heben sie eine Freigabe über eine Capability nicht auf
+  (gemessen).
+- Klassenpfad-Dateien bekommen bei Bedarf einzeln Leserechte, weil Hardlinks die Rechte des Ordners nicht erben.
+- **Einmalige Einrichtung:** Beim ersten Start vererbt Windows die Rechte auf alle Dateien in `meta/`. Das kann
+  einmalig dauern. Danach genügt ein Blick auf die DACL des Ordners.
+- **Netz:** Internet, LAN und eigene Server sind erlaubt. `localhost` ist ohne Loopback-Freigabe gesperrt
+  (Einstellungen → Sicherheit → „Lokale Verbindungen“, startet einmal `CheckNetIsolation LoopbackExempt` mit UAC).
+- **Freigegebene Ordner:** `settings.sandbox.folders` (lesen oder lesen+schreiben). Nicht freigegeben werden
+  können: Systemordner, das ganze Benutzerprofil, AppData/.ssh/.config usw., der Launcher-Datenordner. Der
+  Dokumente-Ordner geht nur lesend, weil dort das PowerShell-Profil liegt.
+- macOS/Linux: noch nicht umgesetzt. Das Log meldet das.
+
+## Token-Schutz
+
+- Das Spiel bekommt ein **Schein-Token**: Kopf und Nutzdaten des echten JWT, aber eine zufällige Signatur.
+- Die Authlib wird per System-Properties auf den lokalen Proxy (`127.0.0.1:<port>/<host>/…`) umgelenkt:
+  - Authlib 2.x–9.x (ab MC 1.16): `minecraft.api.{auth,account,session,services}.host`
+  - Authlib 10.x (MC 26.x): `minecraft.api.discovery.host`. Im Discovery-Dokument werden die `uri`-Felder auf den
+    Proxy umgeschrieben, `validUris` (Texturen) bleiben unverändert.
+- Der Proxy ersetzt das Schein-Token in Kopfzeilen und Inhalt erst beim Weiterleiten durch das echte. Bei Bedarf
+  erneuert er es vorher (`auth.online_account`).
+- Er leitet nur an die Mojang-Hosts aus `http::HOSTS` weiter. Namens-, Skin- und Cape-Änderungen mit Schein-Token
+  beantwortet er mit 403.
+- Port und Schein-Tokens (ohne echte Tokens) stehen in `sandbox/authproxy.json`. So erreicht ein Spiel, das einen
+  Launcher-Neustart überlebt, den Proxy weiterhin.
+- Nicht möglich unter MC 1.16 (alte Authlib ohne `EnvironmentParser`). Nicht unterstützt: Realms (Token im Cookie)
+  und Mods, die das Token direkt nutzen. In der Sandbox braucht der Token-Schutz die Loopback-Freigabe.
+
+## Tests
+
+- `cargo test --lib sandbox` deckt SDDL, Pfade, HTTP, Authlib-Erkennung und das Quoting ab.
+- Ende-zu-Ende (echtes Java im AppContainer):
+  `VIBE_TEST_JDK=<jdk> cargo test --lib sandbox::windows::e2e -- --ignored --nocapture`
+- Proxy gegen die echten Mojang-Server: `cargo test --lib authproxy::tests::live -- --ignored`
