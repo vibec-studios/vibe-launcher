@@ -2,8 +2,8 @@
 //! reicht ein Blick auf die DACL des Ordners.
 use super::acl;
 use crate::sandbox::grants::Grants;
-use crate::sandbox::sddl::{self, Lock, MODIFY, READ_EXEC};
-use std::path::Path;
+use crate::sandbox::sddl::{self, Lock, LIST, MODIFY, READ_EXEC};
+use std::path::{Path, PathBuf};
 
 pub struct Ids<'a> {
     /// AppContainer (gemeinsam für alle Instanzen): Spieldateien, Java, freigegebene Ordner
@@ -18,6 +18,32 @@ pub struct Report {
     /// Ordner, die gerade zum ersten Mal (rekursiv) freigegeben wurden
     pub first_time: Vec<String>,
     pub locked: usize,
+    /// Ordner auf dem Weg, die der Container nicht auflisten darf und die der Launcher ohne Administratorrechte
+    /// nicht freigeben kann (z. B. `C:\`, `C:\Users`)
+    pub unlistable: Vec<PathBuf>,
+}
+
+/// Darf der Container den Ordner auflisten?
+pub fn listable(path: &Path, container: &str) -> bool {
+    acl::read_sddl(path).is_ok_and(|s| sddl::allows(&s, container, LIST, false) || sddl::allows(&s, "AC", LIST, false))
+}
+
+/// Auflisten erlauben (nur dieser Ordner, ohne Vererbung und ohne den Baum darunter anzufassen).
+pub fn allow_list(path: &Path, container: &str) -> std::io::Result<()> {
+    let current = acl::read_sddl(path)?;
+    if sddl::allows(&current, container, LIST, false) || sddl::allows(&current, "AC", LIST, false) {
+        return Ok(());
+    }
+    let next = sddl::add_ace(&current, container, LIST).ok_or_else(|| std::io::Error::other("Rechte nicht auswertbar"))?;
+    acl::write_sddl_here(path, &next)
+}
+
+fn ensure_ancestors(g: &Grants, container: &str, rep: &mut Report) {
+    for a in g.ancestors().into_iter().filter(|a| a.is_dir()) {
+        if allow_list(&a, container).is_err() {
+            rep.unlistable.push(a);
+        }
+    }
 }
 
 fn ensure_dir(path: &Path, sid: &str, mask: u32, rep: &mut Report, on_slow: &dyn Fn(&Path)) {
@@ -90,5 +116,24 @@ pub fn ensure(g: &Grants, ids: &Ids, on_slow: &dyn Fn(&Path)) -> Report {
         ensure_file(f, ids.container, &mut rep);
     }
     lock_shared(&g.game_dir, ids.instance, &mut rep);
+    ensure_ancestors(g, ids.container, &mut rep);
     rep
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allow_list_keeps_existing_dacl() {
+        let dir = std::env::temp_dir().join(format!("vl-list-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let before = acl::read_sddl(&dir).unwrap();
+        let sid = "S-1-15-2-1-2-3-4-5-6-7";
+        allow_list(&dir, sid).unwrap();
+        let after = acl::read_sddl(&dir).unwrap();
+        assert!(listable(&dir, sid));
+        assert_eq!(after.replace(&format!("(A;;0x1000a1;;;{sid})"), ""), before, "nur das neue ACE darf dazukommen");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

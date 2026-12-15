@@ -7,6 +7,9 @@
 pub const READ_EXEC: u32 = 0x0012_00A9;
 /// Lesen, Schreiben, Löschen, Ausführen, Unterordner löschen – ohne Rechte-/Besitzänderung
 pub const MODIFY: u32 = 0x0013_01FF;
+/// Ordner auflisten und durchqueren, Attribute lesen – ohne Dateien öffnen zu dürfen. Java (`toRealPath`, z. B. in
+/// Fabric) braucht das für jeden Ordner auf dem Weg zu einer Datei, auch für `C:\` und das Benutzerprofil.
+pub const LIST: u32 = 0x0010_00A1;
 const WRITE_BITS: u32 = 0x2 | 0x4 | 0x10 | 0x100 | 0x40000 | 0x80000 | 0x1000_0000 | 0x4000_0000;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,6 +123,23 @@ pub fn allows(sddl: &str, sid: &str, mask: u32, inherit: bool) -> bool {
     here && (!inherit || inherited)
 }
 
+/// Explizites Allow-ACE ohne Vererbung ergänzen, in kanonischer Reihenfolge (nach den expliziten, vor den
+/// geerbten Einträgen). Der Rest bleibt Zeichen für Zeichen erhalten (generische Rechte wie `GXGR` an
+/// Nur-vererben-Einträgen, Flags wie `AI`). `None` bei unbekannten Formen.
+pub fn add_ace(sddl: &str, sid: &str, mask: u32) -> Option<String> {
+    let d = parse(sddl)?;
+    let new = format!("(A;;0x{mask:x};;;{sid})");
+    let dacl = sddl.find("D:")? + 2;
+    let mut pos = dacl + d.flags.len();
+    for a in &d.aces {
+        if a.has_flag("ID") {
+            break;
+        }
+        pos = sddl[pos..].find(')')? + pos + 1;
+    }
+    Some(format!("{}{new}{}", &sddl[..pos], &sddl[pos..]))
+}
+
 pub enum Lock {
     /// Schon geschützt und für `cap` lesbar
     Ok,
@@ -185,6 +205,20 @@ mod tests {
         let pf = "D:AI(A;ID;FA;;;SY)(A;ID;0x1200a9;;;AC)(A;OICIIOID;GXGR;;;AC)";
         assert!(allows(pf, "AC", READ_EXEC, true));
         assert!(!allows("D:AI(A;OICIIOID;GXGR;;;AC)", "AC", READ_EXEC, true));
+    }
+
+    #[test]
+    fn add_ace_keeps_order_and_flags() {
+        let s = "D:PAI(D;;FW;;;S-1-5-21-9)(A;OICI;FA;;;SY)(A;OICIID;FA;;;BA)";
+        let out = add_ace(s, CAP, LIST).unwrap();
+        assert_eq!(out, format!("D:PAI(D;;FW;;;S-1-5-21-9)(A;OICI;FA;;;SY)(A;;0x1000a1;;;{CAP})(A;OICIID;FA;;;BA)"));
+        assert!(allows(&out, CAP, LIST, false));
+        assert_eq!(add_ace("D:(A;;FA;;;SY)", CAP, LIST).unwrap(), format!("D:(A;;FA;;;SY)(A;;0x1000a1;;;{CAP})"));
+        // C:\ wie ausgeliefert: generische Rechte und Flags bleiben exakt erhalten
+        let root = "D:PAI(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)";
+        assert_eq!(add_ace(root, CAP, LIST).unwrap(), format!("{root}(A;;0x1000a1;;;{CAP})"));
+        // C:\ mit LC für Authentifizierte Benutzer reicht im AppContainer nicht
+        assert!(!allows("D:PAI(A;;LC;;;AU)", CAP, LIST, false));
     }
 
     #[test]

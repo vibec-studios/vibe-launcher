@@ -1,6 +1,7 @@
 //! Windows-Backend: ein AppContainer für alle Instanzen (eine Loopback-Freigabe reicht), dazu je Instanz eine
 //! eigene Capability-SID, die nur den Ordner dieser Instanz beschreiben darf.
 pub mod acl;
+pub mod elevate;
 pub mod loopback;
 pub mod setup;
 pub mod spawn;

@@ -143,6 +143,29 @@ pub fn write_protected_sddl(path: &Path, sddl: &str) -> io::Result<()> {
     }
 }
 
+/// DACL aus SDDL nur an diesem Ordner setzen, ohne sie an vorhandene Unterordner weiterzureichen (anders als
+/// `SetNamedSecurityInfoW`, das z. B. bei `C:\` oder dem Benutzerprofil den ganzen Baum durchlaufen würde).
+pub fn write_sddl_here(path: &Path, sddl: &str) -> io::Result<()> {
+    let p = wide(path);
+    let s = wide(sddl);
+    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+    unsafe {
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(s.as_ptr(), SDDL_REVISION_1, &mut sd, null_mut()) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // „AI“ (automatisch vererbt) übernimmt Windows nur mit SE_DACL_AUTO_INHERIT_REQ; dabei bleiben die geerbten
+        // Einträge des Ordners, wie sie sind, und nichts wird an Unterordner weitergereicht
+        let dacl_flags = sddl.split_once("D:").map(|(_, d)| &d[..d.find('(').unwrap_or(d.len())]).unwrap_or("");
+        if dacl_flags.contains("AI") {
+            let bits = SE_DACL_AUTO_INHERIT_REQ | SE_DACL_AUTO_INHERITED;
+            SetSecurityDescriptorControl(sd, bits, bits);
+        }
+        let r = if SetFileSecurityW(p.as_ptr(), DACL_SECURITY_INFORMATION, sd) == 0 { Err(io::Error::last_os_error()) } else { Ok(()) };
+        LocalFree(sd as HLOCAL);
+        r
+    }
+}
+
 /// `sid` Rechte geben (zusätzlich zu bestehenden). `inherit`: an Unterordner und Dateien vererben
 /// (Windows überträgt das dabei auf alle vorhandenen Einträge – bei großen Ordnern einmalig langsam).
 pub fn grant(path: &Path, sid: &str, mask: u32, inherit: bool) -> io::Result<()> {

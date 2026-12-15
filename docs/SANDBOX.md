@@ -21,8 +21,22 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
 - Klassenpfad-Dateien bekommen bei Bedarf einzeln Leserechte, weil Hardlinks die Rechte des Ordners nicht erben.
 - **Einmalige Einrichtung:** Beim ersten Start vererbt Windows die Rechte auf alle Dateien in `meta/`. Das kann
   einmalig dauern. Danach genügt ein Blick auf die DACL des Ordners.
-- **Netz:** Internet, LAN und eigene Server sind erlaubt. `localhost` ist ohne Loopback-Freigabe gesperrt
-  (Einstellungen → Sicherheit → „Lokale Verbindungen“, startet einmal `CheckNetIsolation LoopbackExempt` mit UAC).
+- **Ordner auf dem Weg:** Java löst Pfade über jeden Ordner bis zum Laufwerk auf (`toRealPath`, z. B. in
+  Fabric) und fragt für `Files.isWritable` das Laufwerk ab (`GetVolumeInformation`). Beides scheitert im
+  AppContainer, wenn der Container diese Ordner nicht auflisten darf. Fabric startet dann gar nicht (VB-13). Der
+  Launcher gibt deshalb jedem Ordner über den freigegebenen Pfaden `LIST` (`0x1000a1`: auflisten, durchqueren,
+  Attribute) für den Container. Das gilt nur für diesen Ordner, ohne Vererbung, und wird per `SetFileSecurityW`
+  gesetzt, damit Windows nicht den ganzen Baum durchläuft. Bei eigenen Ordnern im Profil geht das ohne Admin.
+- **Einmalige Windows-Freigabe (UAC):** Für `C:\` und `C:\Users` braucht der Launcher Administratorrechte. Er
+  startet sich dafür selbst erhöht (`vibe-launcher.exe --vibe-sandbox-setup <SID> <Ordner>…`,
+  `windows::elevate`). In derselben Abfrage trägt er auch die Loopback-Ausnahme ein
+  (`CheckNetIsolation LoopbackExempt`). Beim ersten sandboxierten Start fragt er selbst; je Ordner wird nur
+  einmal gefragt (`sandbox/setup-asked.txt`). Danach geht es über Einstellungen → Sicherheit → „Einmalig
+  freigeben“. Fehlt die Freigabe, startet das Spiel ohne Sandbox und mit Warnung im Log.
+- **Netz:** Internet, LAN und eigene Server sind erlaubt. `localhost` geht erst nach der Windows-Freigabe.
+- **Natives:** Mojangs Startargumente lassen JNA, LWJGL und Netty in `meta/natives/…` entpacken. Das ist in der
+  Sandbox schreibgeschützt, deshalb werden `jna.tmpdir`, `org.lwjgl.system.SharedLibraryExtractPath` und
+  `io.netty.native.workdir` auf den Temp-Ordner der Instanz umgebogen.
 - **Freigegebene Ordner:** `settings.sandbox.folders` (lesen oder lesen+schreiben). Nicht freigegeben werden
   können: Systemordner, das ganze Benutzerprofil, AppData/.ssh/.config usw., der Launcher-Datenordner. Der
   Dokumente-Ordner geht nur lesend, weil dort das PowerShell-Profil liegt.
@@ -48,5 +62,8 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
 
 - `cargo test --lib sandbox` deckt SDDL, Pfade, HTTP, Authlib-Erkennung und das Quoting ab.
 - Ende-zu-Ende (echtes Java im AppContainer):
-  `VIBE_TEST_JDK=<jdk> cargo test --lib sandbox::windows::e2e -- --ignored --nocapture`
+  `VIBE_TEST_JDK=<jdk> cargo test --lib sandbox::windows::e2e::java_runs_confined -- --ignored --nocapture`
+- Echtes Spiel aus einem Startplan (JSON mit `root`, `meta`, `java_root`, `java`, `game`, `instance`, `args`):
+  `VIBE_TEST_PLAN=<plan.json> cargo test --lib sandbox::windows::e2e::game_from_plan -- --ignored --nocapture`.
+  Das ist der Test, der zählt: Einfaches Java lief in der Sandbox, Fabric nicht.
 - Proxy gegen die echten Mojang-Server: `cargo test --lib authproxy::tests::live -- --ignored`

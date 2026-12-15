@@ -118,6 +118,49 @@ pub fn compute(i: Inputs) -> Grants {
     }
 }
 
+impl Grants {
+    /// Ordner auf dem Weg zu allen freigegebenen Pfaden (bis zum Laufwerk), die selbst nicht freigegeben sind.
+    /// Java löst Pfade über jeden dieser Ordner auf (`toRealPath`), dafür müssen sie auflistbar sein.
+    pub fn ancestors(&self) -> Vec<PathBuf> {
+        let dirs: Vec<&Path> = self.read_dirs.iter().chain(&self.write_dirs).map(PathBuf::as_path).chain(self.user_folders.iter().map(|(p, _)| p.as_path())).collect();
+        let covered = |p: &Path| dirs.iter().any(|d| p.starts_with(d));
+        let mut out: Vec<PathBuf> = Vec::new();
+        let targets = dirs.iter().copied().chain(self.read_files.iter().map(PathBuf::as_path)).chain(std::iter::once(self.game_dir.as_path()));
+        for t in targets.filter(|t| t.is_absolute()) {
+            for a in t.ancestors().skip(1) {
+                if covered(a) || out.iter().any(|o| o == a) {
+                    continue;
+                }
+                out.push(a.to_path_buf());
+            }
+        }
+        out.sort_by_key(|p| p.components().count());
+        out
+    }
+}
+
+/// JVM-Properties für die abgeschotteten Ordner: Home und Temp der Instanz. Mojangs Startargumente lassen JNA,
+/// LWJGL und Netty außerdem in den (in der Sandbox schreibgeschützten) Natives-Ordner entpacken.
+pub fn apply_isolated_props(args: &mut Vec<String>, display: &mut String, main_class: &str, iso: &Isolated) {
+    let home = iso.home.to_string_lossy().to_string();
+    let temp = iso.temp.to_string_lossy().to_string();
+    insert_jvm_prop(args, display, main_class, "user.home", &home);
+    insert_jvm_prop(args, display, main_class, "java.io.tmpdir", &temp);
+    for key in ["jna.tmpdir", "org.lwjgl.system.SharedLibraryExtractPath", "io.netty.native.workdir"] {
+        replace_jvm_prop(args, display, key, &temp);
+    }
+}
+
+/// Vorhandenes `-Dkey=...` umbiegen (z. B. Entpack-Ordner, die auf schreibgeschützte Spieldateien zeigen).
+pub fn replace_jvm_prop(args: &mut [String], display: &mut String, key: &str, value: &str) -> bool {
+    let prefix = format!("-D{key}=");
+    let Some(a) = args.iter_mut().find(|a| a.starts_with(&prefix)) else { return false };
+    let next = format!("{prefix}{value}");
+    *display = display.replace(a.as_str(), &next);
+    *a = next;
+    true
+}
+
 /// JVM-Argument vor der Hauptklasse einfügen, wenn der Nutzer es nicht selbst setzt.
 pub fn insert_jvm_prop(args: &mut Vec<String>, display: &mut String, main_class: &str, key: &str, value: &str) {
     if args.iter().any(|a| a.starts_with(&format!("-D{key}="))) {
@@ -162,5 +205,33 @@ mod tests {
         insert_jvm_prop(&mut args, &mut display, "Main", "user.home", "C:/other");
         assert_eq!(args, vec!["-Xmx1G", "-Duser.home=C:/h h", "Main", "--x"]);
         assert_eq!(display, "java -Xmx1G \"-Duser.home=C:/h h\" Main --x");
+    }
+
+    #[test]
+    fn replace_prop_only_when_present() {
+        let mut args = vec!["-Djna.tmpdir=/meta/natives".to_string(), "Main".to_string()];
+        let mut display = "java -Djna.tmpdir=/meta/natives Main".to_string();
+        assert!(replace_jvm_prop(&mut args, &mut display, "jna.tmpdir", "/tmp/x"));
+        assert_eq!(args[0], "-Djna.tmpdir=/tmp/x");
+        assert_eq!(display, "java -Djna.tmpdir=/tmp/x Main");
+        assert!(!replace_jvm_prop(&mut args, &mut display, "io.netty.native.workdir", "/tmp/x"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn ancestors_stop_at_granted_dirs() {
+        let g = Grants {
+            read_dirs: vec![PathBuf::from(r"C:\U\a\VL\meta")],
+            read_files: vec![PathBuf::from(r"C:\U\a\VL\meta\lib.jar"), PathBuf::from(r"D:\Mods\x.jar")],
+            write_dirs: vec![PathBuf::from(r"C:\U\a\VL\instances\i\minecraft"), PathBuf::from(r"C:\U\a\VL\instances\i\sandbox")],
+            user_folders: vec![],
+            game_dir: PathBuf::from(r"C:\U\a\VL\instances\i\minecraft"),
+        };
+        let got: Vec<String> = g.ancestors().iter().map(|p| p.display().to_string()).collect();
+        let want = [r"C:\", r"D:\", r"C:\U", r"D:\Mods", r"C:\U\a", r"C:\U\a\VL", r"C:\U\a\VL\instances", r"C:\U\a\VL\instances\i"];
+        assert_eq!(got.len(), want.len(), "{got:?}");
+        for w in want {
+            assert!(got.contains(&w.to_string()), "{w} fehlt in {got:?}");
+        }
     }
 }

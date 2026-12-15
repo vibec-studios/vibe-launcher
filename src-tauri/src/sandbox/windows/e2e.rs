@@ -113,3 +113,63 @@ fn java_runs_confined() {
     assert_eq!(rep.locked, 0);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Echtes Spiel aus einem Startplan (`VIBE_TEST_PLAN` = JSON mit root, meta, java_root, java, game, instance, args)
+/// in der Sandbox starten und die Ausgabe zeigen; nach `VIBE_TEST_SECS` (Standard 90) wird es beendet.
+#[test]
+#[ignore]
+fn game_from_plan() {
+    let Some(file) = std::env::var_os("VIBE_TEST_PLAN") else {
+        eprintln!("VIBE_TEST_PLAN nicht gesetzt – übersprungen");
+        return;
+    };
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+    let p = |k: &str| PathBuf::from(v[k].as_str().unwrap());
+    let mut args: Vec<String> = v["args"].as_array().unwrap().iter().map(|a| a.as_str().unwrap().to_string()).collect();
+    let main = args.iter().position(|a| a == "-cp").map(|i| args[i + 2].clone()).unwrap_or_default();
+    let (game, java) = (p("game"), p("java"));
+    let iso = Isolated::for_instance(&p("instance"));
+    iso.create().unwrap();
+    let g = grants::compute(grants::Inputs {
+        data_root: &p("root"),
+        meta: &p("meta"),
+        java_root: &p("java_root"),
+        java: &java,
+        game_dir: &game,
+        isolated: &iso,
+        args: &args,
+        extra_files: vec![],
+        folders: &[],
+    });
+    let c = container("e2e-game-plan").unwrap();
+    let rep = setup::ensure(&g, &setup::Ids { container: &c.sid, instance: &c.instance_cap }, &|p: &Path| eprintln!("einmalig: {}", p.display()));
+    eprintln!("Container {} – Warnungen: {:?}, gesperrt: {}, ohne Admin nicht auflistbar: {:?}", c.sid, rep.warnings, rep.locked, rep.unlistable);
+    let mut display = String::new();
+    grants::apply_isolated_props(&mut args, &mut display, &main, &iso);
+    let secs: u64 = std::env::var("VIBE_TEST_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(90);
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(async {
+        use tokio::io::{AsyncBufReadExt, BufReader};
+        let sp = spawn::spawn(spawn::Request { program: &java, args: &args, cwd: &game, env: iso.env(), container_sid: &c.sid, capabilities: std::slice::from_ref(&c.instance_cap) }).unwrap();
+        let pid = sp.pid.unwrap();
+        let mut out = BufReader::new(sp.stdout.unwrap()).lines();
+        let mut err = BufReader::new(sp.stderr.unwrap()).lines();
+        tokio::spawn(async move {
+            while let Ok(Some(l)) = err.next_line().await {
+                eprintln!("[err] {l}");
+            }
+        });
+        tokio::spawn(async move {
+            while let Ok(Some(l)) = out.next_line().await {
+                eprintln!("{l}");
+            }
+        });
+        match tokio::time::timeout(std::time::Duration::from_secs(secs), sp.wait).await {
+            Ok(code) => eprintln!("=== beendet: {code:?}"),
+            Err(_) => {
+                eprintln!("=== läuft nach {secs}s noch – wird beendet");
+                let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output();
+            }
+        }
+    });
+}

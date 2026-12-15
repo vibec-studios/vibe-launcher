@@ -60,7 +60,15 @@ pub async fn prepare(state: &AppState, inst: &Instance, prep: &Prepared, plan: &
         None => None,
     };
     #[cfg(windows)]
-    let (sandboxed, loopback) = match &container {
+    if let Some(c) = container {
+        task.stage("Sandbox wird vorbereitet …", Some(0.96));
+        if setup_container(state, inst, prep, plan, run, &c, &cfg).await {
+            line(LogLevel::Launcher, "Sandbox: aktiv – Mods können nur auf diese Instanz, die Spieldateien und freigegebene Ordner zugreifen.");
+            launch.container = Some(c);
+        }
+    }
+    #[cfg(windows)]
+    let (sandboxed, loopback) = match &launch.container {
         Some(c) => (true, windows::loopback::is_exempt(&c.sid)),
         None => (false, true),
     };
@@ -74,21 +82,11 @@ pub async fn prepare(state: &AppState, inst: &Instance, prep: &Prepared, plan: &
     if !wanted {
         line(LogLevel::Warn, "Sandbox: aus – Mods haben vollen Zugriff auf deinen PC.");
     }
-
+    if sandboxed && !loopback {
+        line(LogLevel::Launcher, "Sandbox: Server auf diesem PC (localhost) sind erst nach der einmaligen Windows-Freigabe erreichbar (Einstellungen → Sicherheit).");
+    }
     if cfg.token_protection {
         protect_token(state, prep, plan, acc, &line, sandboxed && !loopback).await;
-    }
-
-    #[cfg(windows)]
-    if let Some(c) = container {
-        task.stage("Sandbox wird vorbereitet …", Some(0.96));
-        if setup_container(state, inst, prep, plan, run, &c, &cfg).await {
-            line(LogLevel::Launcher, "Sandbox: aktiv – Mods können nur auf diese Instanz, die Spieldateien und freigegebene Ordner zugreifen.");
-            if !loopback {
-                line(LogLevel::Launcher, "Sandbox: Server auf diesem PC (localhost) sind erst nach der einmaligen Freigabe „Lokale Verbindungen“ erreichbar (Einstellungen → Sicherheit).");
-            }
-            launch.container = Some(c);
-        }
     }
     #[cfg(not(windows))]
     let _ = (task, run);
@@ -101,7 +99,7 @@ async fn protect_token(state: &AppState, prep: &Prepared, plan: &mut LaunchPlan,
         return;
     }
     if blocked_loopback {
-        line(LogLevel::Warn, "Token-Schutz: aus – in der Sandbox braucht er die einmalige Freigabe „Lokale Verbindungen“ (Einstellungen → Sicherheit).");
+        line(LogLevel::Warn, "Token-Schutz: aus – in der Sandbox braucht er die einmalige Windows-Freigabe (Einstellungen → Sicherheit).");
         return;
     }
     match authproxy::authlib::supports(&plan.args) {
@@ -167,13 +165,44 @@ async fn setup_container(state: &AppState, inst: &Instance, prep: &Prepared, pla
     if report.locked > 0 {
         gm.launcher_line(run, LogLevel::Launcher, format!("Sandbox: {} geteilte Dateien (Mods/Packs im Speicher) schreibgeschützt.", report.locked));
     }
+    if !windows_ready(state, run, c, report.unlistable).await {
+        return false;
+    }
     plan.env.extend(iso.env());
-    let main = prep.resolved.main_class.clone();
-    let home = iso.home.to_string_lossy().to_string();
-    let temp = iso.temp.to_string_lossy().to_string();
-    grants::insert_jvm_prop(&mut plan.args, &mut plan.display, &main, "user.home", &home);
-    grants::insert_jvm_prop(&mut plan.args, &mut plan.display, &main, "java.io.tmpdir", &temp);
+    grants::apply_isolated_props(&mut plan.args, &mut plan.display, &prep.resolved.main_class, &iso);
     true
+}
+
+/// Ordner, die nur ein Administrator freigeben kann (`C:\`, `C:\Users`): Ohne sie scheitert Java in der Sandbox
+/// (`toRealPath`, `Files.isWritable`). Beim ersten Mal fragt Windows nach; abgelehnt: dieser Start ohne Sandbox.
+#[cfg(windows)]
+async fn windows_ready(state: &AppState, run: &str, c: &windows::Container, mut pending: Vec<std::path::PathBuf>) -> bool {
+    if pending.is_empty() {
+        return true;
+    }
+    let gm = state.game.clone();
+    let marker = state.paths.root.join("sandbox").join("setup-asked.txt");
+    let asked = std::fs::read_to_string(&marker).unwrap_or_default();
+    let new: Vec<String> = pending.iter().map(|p| p.display().to_string()).filter(|p| !asked.lines().any(|l| l == p)).collect();
+    if !new.is_empty() {
+        let _ = std::fs::create_dir_all(marker.parent().unwrap_or(&state.paths.root));
+        let _ = std::fs::write(&marker, format!("{asked}{}\n", new.join("\n")));
+        gm.launcher_line(run, LogLevel::Launcher, "Sandbox: Windows fragt einmalig nach Administratorrechten – damit Java in der Sandbox läuft (Laufwerk und Benutzerordner auflisten, ohne Dateien zu lesen) und lokale Verbindungen gehen.".into());
+        let (sid, paths) = (c.sid.clone(), pending.clone());
+        let _ = tokio::task::spawn_blocking(move || windows::elevate::request(&sid, &paths)).await;
+        pending.retain(|p| !windows::setup::listable(p, &c.sid));
+    }
+    if pending.is_empty() {
+        gm.launcher_line(run, LogLevel::Launcher, "Sandbox: Windows-Freigabe erteilt.".into());
+        return true;
+    }
+    let list = pending.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ");
+    gm.launcher_line(
+        run,
+        LogLevel::Warn,
+        format!("Sandbox: aus für diesen Start – die einmalige Windows-Freigabe fehlt ({list}). Nachholen unter Einstellungen → Sicherheit → „Einmalig freigeben“."),
+    );
+    false
 }
 
 /// Im AppContainer starten.
