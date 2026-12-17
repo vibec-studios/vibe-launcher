@@ -38,15 +38,22 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
   Sandbox schreibgeschützt, deshalb werden `jna.tmpdir`, `org.lwjgl.system.SharedLibraryExtractPath` und
   `io.netty.native.workdir` auf den Temp-Ordner der Instanz umgebogen.
 - **Maus:** GLFW hält die Maus mit `ClipCursor` im Fenster und zentriert sie mit `SetCursorPos`. Beides
-  braucht `WINSTA_WRITEATTRIBUTES` an der Window Station, und das fehlt AppContainern standardmäßig (gemessen:
-  Fehler 5). Ohne das Recht wandert die Maus beim Umsehen auf den nächsten Bildschirm. `windows::winsta` gibt
-  dieses eine Recht vor jedem Start unserem Container. Andere AppContainer bekommen es nicht. Admin ist dafür nicht
-  nötig. Windows setzt die Window Station bei jeder Anmeldung zurück, daher prüft der Launcher bei jedem Start und
-  schreibt nur, wenn das Recht fehlt. Damit darf das Spiel auch Sitzungseinstellungen über
-  `SystemParametersInfo` ändern, etwa Maustempo oder Hintergrundbild. Das ist lästig, gibt aber keinen Zugriff
-  auf Dateien oder Tokens. `SetCursorPos` scheitert zusätzlich, solange ein Fenster mit höherer
-  Integritätsstufe im Vordergrund ist (UIPI). Im Spiel ist das Minecraft-Fenster selbst vorn, dort klappt es
-  (gemessen).
+  braucht `WINSTA_WRITEATTRIBUTES` an der Window Station, und das fehlt AppContainern (gemessen: Fehler 5). Ohne das
+  Recht wandert die Maus beim Umsehen auf den nächsten Bildschirm. `windows::winsta` gibt das Recht vor jedem Start
+  der Capability `vibeLauncherCursor`, die nur unsere Spielprozesse tragen. Admin ist nicht nötig. Windows baut die
+  Window Station bei jeder Anmeldung neu, daher prüft der Launcher bei jedem Start und schreibt nur, wenn das Recht
+  fehlt. Damit darf das Spiel auch Sitzungseinstellungen über `SystemParametersInfo` ändern, etwa das Maustempo.
+  Das ist lästig, gibt aber keinen Zugriff auf Dateien oder Tokens.
+- **Nie eine Paket-SID an der Window Station:** Das erste Maus-Recht (Commit `a4d0ce7`, dev-Builds vom 17.12.2026)
+  ging an die Container-SID (`S-1-15-2-…`). Damit stürzte der GPU-Prozess von Chrome, Edge und Brave beim Start
+  9-mal ab (`exit_code=-2147483645`, „GPU process isn't usable“), auch mit frischem Profil. Gemessen: Mit dem ACE
+  stürzt jeder Browser ab, ohne das ACE läuft er. Ein Capability-ACE (`S-1-15-3-…`) stört nicht. Verwandt:
+  electron/electron#51761. Der Launcher entfernt das alte ACE beim Start (`forget_legacy_acl`) und vor jedem
+  Spielstart. Ohne neuen Launcher verschwindet es spätestens bei der nächsten Abmeldung.
+- **Ordner-ACEs der Container-SID** (`LIST` auf `C:\`, `C:\Users`, Profil, AppData usw.) stören Chromium nicht.
+  Gemessen: Edge, Brave, Chrome und VS Code (in `%LOCALAPPDATA%\Programs`) starten mit allen diesen ACEs
+  fehlerfrei. Der Electron-Fehler tritt auf, wenn eine fremde Paket-SID *vererbt* auf dem Installationsordner der
+  App selbst liegt. Unsere ACEs liegen nur auf den Ordnern darüber, ohne Vererbung.
 - **Freigegebene Ordner:** `settings.sandbox.folders` (lesen oder lesen+schreiben). Nicht freigegeben werden
   können: Systemordner, das ganze Benutzerprofil, AppData/.ssh/.config usw., der Launcher-Datenordner. Der
   Dokumente-Ordner geht nur lesend, weil dort das PowerShell-Profil liegt.
@@ -83,3 +90,8 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
 - Proxy gegen die echten Mojang-Server: `cargo test --lib authproxy::tests::live -- --ignored`
 - Host-Erkennung gegen alle Authlibs im Speicher:
   `VIBE_TEST_META=<meta> cargo test --lib authlib::tests::real -- --ignored --nocapture`
+- Window Station (altes Container-ACE entfernen, Capability-ACE setzen, live in dieser Sitzung):
+  `cargo test --lib winsta::live -- --ignored --nocapture`
+- Browser-Gegenprobe nach Änderungen an Window Station oder Profil-Ordnern: Chrome, Edge und Brave mit frischem
+  Profil starten (`--user-data-dir=<leer> --enable-logging=stderr`). Im Log darf kein „GPU process exited
+  unexpectedly“ stehen.

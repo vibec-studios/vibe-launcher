@@ -2,14 +2,19 @@
 //! `SetCursorPos`; beides verlangt `WINSTA_WRITEATTRIBUTES` an der Window Station, das AppContainer standardmäßig
 //! nicht haben (gemessen: Fehler 5). Ohne das Recht wandert die Maus beim Umsehen auf den nächsten Bildschirm.
 //!
-//! Das Recht gilt nur für unseren Container, nicht für alle AppContainer. Windows baut die Window Station bei jeder
-//! Anmeldung neu, daher wird es vor jedem Start geprüft und bei Bedarf ergänzt; der Benutzer darf das ohne Admin
-//! (die Logon-SID hat `WRITE_DAC`). Prozesse übernehmen die Rechte beim Start, also vor dem Spielstart setzen.
+//! Das Recht bekommt eine eigene Capability (`vibeLauncherCursor`), die nur unsere Spielprozesse tragen – **nie die
+//! Container-SID** (`S-1-15-2-…`): Ein Paket-SID-ACE an der Window Station lässt den GPU-Prozess von Chrome, Edge
+//! und Brave beim Start abstürzen (0x80000003, „GPU process isn't usable“; gemessen 17.12.2026, Commit a4d0ce7).
+//! Mit Capability-ACE laufen die Browser (gemessen). [`forget_legacy`] entfernt das alte ACE wieder.
+//!
+//! Windows baut die Window Station bei jeder Anmeldung neu, daher wird das Recht vor jedem Start geprüft und bei
+//! Bedarf ergänzt; der Benutzer darf das ohne Admin (die Logon-SID hat `WRITE_DAC`). Prozesse übernehmen die Rechte
+//! beim Start, also vor dem Spielstart setzen.
 use std::ptr::null_mut;
 
 use windows_sys::Win32::Foundation::{LocalFree, ERROR_SUCCESS, HANDLE};
 use windows_sys::Win32::Security::Authorization::{
-    ConvertStringSidToSidW, GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, EXPLICIT_ACCESS_W, GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, SE_WINDOW_OBJECT, TRUSTEE_IS_SID,
+    ACCESS_MODE, ConvertStringSidToSidW, GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, EXPLICIT_ACCESS_W, GRANT_ACCESS, REVOKE_ACCESS, NO_MULTIPLE_TRUSTEE, SE_WINDOW_OBJECT, TRUSTEE_IS_SID,
     TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::{EqualSid, GetAce, ACCESS_ALLOWED_ACE, ACL, ACL_SIZE_INFORMATION, AclSizeInformation, GetAclInformation, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID};
@@ -67,29 +72,35 @@ fn sid(text: &str) -> std::io::Result<Sid> {
     Ok(Sid(p))
 }
 
-/// Gewährt ein ausdrückliches Allow-ACE dieser SID `mask` vollständig?
-unsafe fn allows(dacl: *const ACL, sid: PSID, mask: u32) -> bool {
+/// ACEs dieser SID: (gewährt ein Allow-ACE `mask` vollständig?, gibt es überhaupt ein ACE?)
+unsafe fn aces_of(dacl: *const ACL, sid: PSID, mask: u32) -> (bool, bool) {
     if dacl.is_null() {
-        return true; // keine DACL: alles erlaubt
+        return (true, false); // keine DACL: alles erlaubt
     }
     let mut info: ACL_SIZE_INFORMATION = std::mem::zeroed();
     if GetAclInformation(dacl, &mut info as *mut _ as _, std::mem::size_of::<ACL_SIZE_INFORMATION>() as u32, AclSizeInformation) == 0 {
-        return false;
+        return (false, false);
     }
-    (0..info.AceCount).any(|i| {
+    let (mut allows, mut any) = (false, false);
+    for i in 0..info.AceCount {
         let mut ace: *mut core::ffi::c_void = null_mut();
         if GetAce(dacl, i, &mut ace) == 0 {
-            return false;
+            continue;
         }
+        // Allow-, Deny- und Audit-ACEs haben denselben Aufbau bis zur SID
         let a = &*(ace as *const ACCESS_ALLOWED_ACE);
-        a.Header.AceType == ACCESS_ALLOWED_ACE_TYPE && a.Mask & mask == mask && EqualSid(&a.SidStart as *const u32 as PSID, sid) != 0
-    })
+        if EqualSid(&a.SidStart as *const u32 as PSID, sid) != 0 {
+            any = true;
+            allows |= a.Header.AceType == ACCESS_ALLOWED_ACE_TYPE && a.Mask & mask == mask;
+        }
+    }
+    (allows, any)
 }
 
-/// Hat der Container das Maus-Recht an der Window Station dieser Sitzung?
-pub fn cursor_allowed(container_sid: &str) -> std::io::Result<bool> {
+/// DACL der Window Station lesen, `decide` entscheidet über eine Änderung (`None`: nichts tun).
+fn update(sid_text: &str, decide: impl FnOnce(bool, bool) -> Option<(ACCESS_MODE, u32)>) -> std::io::Result<bool> {
     let st = open_station()?;
-    let s = sid(container_sid)?;
+    let s = sid(sid_text)?;
     unsafe {
         let mut dacl: *mut ACL = null_mut();
         let mut sd: PSECURITY_DESCRIPTOR = null_mut();
@@ -97,33 +108,14 @@ pub fn cursor_allowed(container_sid: &str) -> std::io::Result<bool> {
         if r != ERROR_SUCCESS {
             return Err(err("Window-Station-Rechte lesen", r));
         }
-        let ok = allows(dacl, s.0, WRITE_ATTRIBUTES);
-        LocalFree(sd as _);
-        Ok(ok)
-    }
-}
-
-/// Maus-Recht für den Container setzen, falls es fehlt. `Ok(true)`, wenn etwas geändert wurde.
-pub fn allow_cursor(container_sid: &str) -> std::io::Result<bool> {
-    if !container_sid.starts_with("S-1-15-2-") {
-        return Err(std::io::Error::other("keine AppContainer-SID"));
-    }
-    let st = open_station()?;
-    let s = sid(container_sid)?;
-    unsafe {
-        let mut dacl: *mut ACL = null_mut();
-        let mut sd: PSECURITY_DESCRIPTOR = null_mut();
-        let r = GetSecurityInfo(st.0 as HANDLE, SE_WINDOW_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), &mut dacl, null_mut(), &mut sd);
-        if r != ERROR_SUCCESS {
-            return Err(err("Window-Station-Rechte lesen", r));
-        }
-        if allows(dacl, s.0, WRITE_ATTRIBUTES) {
+        let (allows, any) = aces_of(dacl, s.0, WRITE_ATTRIBUTES);
+        let Some((mode, mask)) = decide(allows, any) else {
             LocalFree(sd as _);
             return Ok(false);
-        }
+        };
         let ea = EXPLICIT_ACCESS_W {
-            grfAccessPermissions: WRITE_ATTRIBUTES,
-            grfAccessMode: GRANT_ACCESS,
+            grfAccessPermissions: mask,
+            grfAccessMode: mode,
             grfInheritance: 0,
             Trustee: TRUSTEE_W {
                 pMultipleTrustee: null_mut(),
@@ -137,7 +129,7 @@ pub fn allow_cursor(container_sid: &str) -> std::io::Result<bool> {
         let r = SetEntriesInAclW(1, &ea, dacl, &mut new);
         LocalFree(sd as _);
         if r != ERROR_SUCCESS {
-            return Err(err("Window-Station-Rechte ergänzen", r));
+            return Err(err("Window-Station-Rechte ändern", r));
         }
         let r = SetSecurityInfo(st.0 as HANDLE, SE_WINDOW_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), new, null_mut());
         LocalFree(new as _);
@@ -148,12 +140,50 @@ pub fn allow_cursor(container_sid: &str) -> std::io::Result<bool> {
     }
 }
 
+/// Maus-Recht für die Capability `cap` setzen, falls es fehlt. `Ok(true)`, wenn etwas geändert wurde.
+pub fn allow_cursor(cap: &str) -> std::io::Result<bool> {
+    if !cap.starts_with("S-1-15-3-") {
+        return Err(std::io::Error::other("nur Capability-SIDs (S-1-15-3-…), keine Paket-SIDs"));
+    }
+    update(cap, |allows, _| (!allows).then_some((GRANT_ACCESS, WRITE_ATTRIBUTES)))
+}
+
+/// Altes ACE der Container-SID (dev-Builds vom 17.12.2026) entfernen. Es bricht Chromium-Browser bis zur
+/// nächsten Abmeldung. `Ok(true)`, wenn eins da war.
+pub fn forget_legacy(container_sid: &str) -> std::io::Result<bool> {
+    if !container_sid.starts_with("S-1-15-2-") {
+        return Err(std::io::Error::other("keine AppContainer-SID"));
+    }
+    update(container_sid, |_, any| any.then_some((REVOKE_ACCESS, 0)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn rejects_non_container_sids() {
+    fn only_capabilities_get_the_cursor_right() {
         assert!(allow_cursor("S-1-5-32-544").is_err());
+        assert!(allow_cursor("S-1-15-2-1").is_err(), "Paket-SIDs an der Window Station brechen Chromium");
+        assert!(forget_legacy("S-1-5-32-544").is_err());
+    }
+}
+
+/// Live gegen die Window Station dieser Sitzung: `cargo test --lib winsta::live -- --ignored --nocapture`
+#[cfg(test)]
+mod live {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn forget_legacy_removes_container_ace() {
+        let c = crate::sandbox::windows::acl::derive_container_sid(crate::sandbox::windows::CONTAINER).unwrap();
+        // altes ACE wie in a4d0ce7 nachstellen
+        assert!(update(&c, |_, _| Some((GRANT_ACCESS, WRITE_ATTRIBUTES))).unwrap());
+        assert!(forget_legacy(&c).unwrap(), "altes ACE muss entfernt werden");
+        assert!(!forget_legacy(&c).unwrap(), "zweiter Aufruf ändert nichts");
+        let cap = crate::sandbox::windows::cursor_cap().unwrap();
+        allow_cursor(&cap).unwrap();
+        assert!(!allow_cursor(&cap).unwrap(), "Capability-ACE bleibt bestehen");
     }
 }

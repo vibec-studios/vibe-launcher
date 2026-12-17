@@ -102,6 +102,8 @@ pub fn run() {
             tracing::info!("Vibe Launcher {} – Daten: {:?}", env!("CARGO_PKG_VERSION"), state.paths.root);
             datadir::on_startup(&state.paths);
             storage::maintenance::on_startup(&state.paths.root);
+            #[cfg(windows)]
+            std::thread::spawn(sandbox::windows::forget_legacy_acl);
             let startup_state = state.clone();
             let appearance = state.settings().appearance.clone();
             app.manage(state);

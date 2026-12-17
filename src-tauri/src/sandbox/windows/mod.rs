@@ -18,6 +18,15 @@ pub const CONTAINER: &str = "VibeLauncher.GameSandbox";
 pub struct Container {
     pub sid: String,
     pub instance_cap: String,
+    /// Gemeinsame Capability für das Maus-Recht an der Window Station ([`winsta`]).
+    pub cursor_cap: String,
+}
+
+impl Container {
+    /// Capabilities des Spielprozesses.
+    pub fn caps(&self) -> Vec<String> {
+        vec![self.instance_cap.clone(), self.cursor_cap.clone()]
+    }
 }
 
 pub fn container_sid() -> std::io::Result<String> {
@@ -34,6 +43,23 @@ pub fn instance_cap(instance_id: &str) -> std::io::Result<String> {
     acl::capability_sid(&format!("vibeLauncherInstance{}", &hash[..24]))
 }
 
+/// Capability-SID für das Maus-Recht. Bewusst keine Paket-SID (`S-1-15-2-…`) an der Window Station: Damit
+/// stürzt der GPU-Prozess von Chromium-Browsern ab (siehe [`winsta`]).
+pub fn cursor_cap() -> std::io::Result<String> {
+    acl::capability_sid("vibeLauncherCursor")
+}
+
+/// Beim Launcher-Start: das Window-Station-ACE der Container-SID aus dev-Builds vom 17.12.2026 entfernen (es
+/// bricht Chrome, Edge und Brave bis zur nächsten Abmeldung). Legt kein AppContainer-Profil an.
+pub fn forget_legacy_acl() {
+    let Ok(sid) = acl::derive_container_sid(CONTAINER) else { return };
+    match winsta::forget_legacy(&sid) {
+        Ok(true) => tracing::info!("Sandbox: altes Window-Station-Recht des Containers entfernt"),
+        Ok(false) => {}
+        Err(e) => tracing::warn!("Sandbox: altes Window-Station-Recht nicht entfernbar: {e}"),
+    }
+}
+
 pub fn container(instance_id: &str) -> std::io::Result<Container> {
-    Ok(Container { sid: container_sid()?, instance_cap: instance_cap(instance_id)? })
+    Ok(Container { sid: container_sid()?, instance_cap: instance_cap(instance_id)?, cursor_cap: cursor_cap()? })
 }

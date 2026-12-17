@@ -89,7 +89,7 @@ fn java_runs_confined() {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let out = rt.block_on(async {
         use tokio::io::AsyncReadExt;
-        let sp = spawn::spawn(spawn::Request { program: &java, args: &args, cwd: &game, env: iso.env(), container_sid: &c.sid, capabilities: std::slice::from_ref(&c.instance_cap) }).unwrap();
+        let sp = spawn::spawn(spawn::Request { program: &java, args: &args, cwd: &game, env: iso.env(), container_sid: &c.sid, capabilities: &c.caps() }).unwrap();
         let mut text = String::new();
         sp.stdout.unwrap().read_to_string(&mut text).await.unwrap();
         let mut err = String::new();
@@ -144,14 +144,14 @@ fn game_from_plan() {
     let c = container("e2e-game-plan").unwrap();
     let rep = setup::ensure(&g, &setup::Ids { container: &c.sid, instance: &c.instance_cap }, &|p: &Path| eprintln!("einmalig: {}", p.display()));
     eprintln!("Container {} – Warnungen: {:?}, gesperrt: {}, ohne Admin nicht auflistbar: {:?}", c.sid, rep.warnings, rep.locked, rep.unlistable);
-    eprintln!("Maus-Recht ergänzt: {:?}", super::winsta::allow_cursor(&c.sid));
+    eprintln!("Maus-Recht ergänzt: {:?}", super::winsta::allow_cursor(&c.cursor_cap));
     let mut display = String::new();
     grants::apply_isolated_props(&mut args, &mut display, &main, &iso);
     let secs: u64 = std::env::var("VIBE_TEST_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(90);
     let rt = tokio::runtime::Runtime::new().unwrap();
     rt.block_on(async {
         use tokio::io::{AsyncBufReadExt, BufReader};
-        let sp = spawn::spawn(spawn::Request { program: &java, args: &args, cwd: &game, env: iso.env(), container_sid: &c.sid, capabilities: std::slice::from_ref(&c.instance_cap) }).unwrap();
+        let sp = spawn::spawn(spawn::Request { program: &java, args: &args, cwd: &game, env: iso.env(), container_sid: &c.sid, capabilities: &c.caps() }).unwrap();
         let pid = sp.pid.unwrap();
         let mut out = BufReader::new(sp.stdout.unwrap()).lines();
         let mut err = BufReader::new(sp.stderr.unwrap()).lines();

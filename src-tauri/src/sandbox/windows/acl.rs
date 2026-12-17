@@ -77,6 +77,21 @@ pub fn container_sid(name: &str) -> io::Result<String> {
     }
 }
 
+/// SID eines AppContainers nur ableiten, ohne das Profil anzulegen.
+pub fn derive_container_sid(name: &str) -> io::Result<String> {
+    let n = wide(name);
+    let mut sid: PSID = null_mut();
+    unsafe {
+        let hr = DeriveAppContainerSidFromAppContainerName(n.as_ptr(), &mut sid);
+        if hr != 0 {
+            return Err(io::Error::other(format!("AppContainer-SID nicht ableitbar (HRESULT {hr:#x})")));
+        }
+        let s = sid_string(sid);
+        FreeSid(sid);
+        s
+    }
+}
+
 /// SID einer eigenen Capability (z. B. je Instanz), abgeleitet aus dem Namen.
 pub fn capability_sid(name: &str) -> io::Result<String> {
     let n = wide(name);
