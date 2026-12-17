@@ -144,6 +144,7 @@ fn game_from_plan() {
     let c = container("e2e-game-plan").unwrap();
     let rep = setup::ensure(&g, &setup::Ids { container: &c.sid, instance: &c.instance_cap }, &|p: &Path| eprintln!("einmalig: {}", p.display()));
     eprintln!("Container {} – Warnungen: {:?}, gesperrt: {}, ohne Admin nicht auflistbar: {:?}", c.sid, rep.warnings, rep.locked, rep.unlistable);
+    eprintln!("Maus-Recht ergänzt: {:?}", super::winsta::allow_cursor(&c.sid));
     let mut display = String::new();
     grants::apply_isolated_props(&mut args, &mut display, &main, &iso);
     let secs: u64 = std::env::var("VIBE_TEST_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(90);

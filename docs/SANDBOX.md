@@ -37,6 +37,16 @@ Standardmäßig an (`settings.sandbox.enabled`, `settings.sandbox.token_protecti
 - **Natives:** Mojangs Startargumente lassen JNA, LWJGL und Netty in `meta/natives/…` entpacken. Das ist in der
   Sandbox schreibgeschützt, deshalb werden `jna.tmpdir`, `org.lwjgl.system.SharedLibraryExtractPath` und
   `io.netty.native.workdir` auf den Temp-Ordner der Instanz umgebogen.
+- **Maus:** GLFW hält die Maus mit `ClipCursor` im Fenster und zentriert sie mit `SetCursorPos`. Beides
+  braucht `WINSTA_WRITEATTRIBUTES` an der Window Station, und das fehlt AppContainern standardmäßig (gemessen:
+  Fehler 5). Ohne das Recht wandert die Maus beim Umsehen auf den nächsten Bildschirm. `windows::winsta` gibt
+  dieses eine Recht vor jedem Start unserem Container. Andere AppContainer bekommen es nicht. Admin ist dafür nicht
+  nötig. Windows setzt die Window Station bei jeder Anmeldung zurück, daher prüft der Launcher bei jedem Start und
+  schreibt nur, wenn das Recht fehlt. Damit darf das Spiel auch Sitzungseinstellungen über
+  `SystemParametersInfo` ändern, etwa Maustempo oder Hintergrundbild. Das ist lästig, gibt aber keinen Zugriff
+  auf Dateien oder Tokens. `SetCursorPos` scheitert zusätzlich, solange ein Fenster mit höherer
+  Integritätsstufe im Vordergrund ist (UIPI). Im Spiel ist das Minecraft-Fenster selbst vorn, dort klappt es
+  (gemessen).
 - **Freigegebene Ordner:** `settings.sandbox.folders` (lesen oder lesen+schreiben). Nicht freigegeben werden
   können: Systemordner, das ganze Benutzerprofil, AppData/.ssh/.config usw., der Launcher-Datenordner. Der
   Dokumente-Ordner geht nur lesend, weil dort das PowerShell-Profil liegt.

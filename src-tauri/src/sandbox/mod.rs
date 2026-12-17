@@ -172,6 +172,10 @@ async fn setup_container(state: &AppState, inst: &Instance, prep: &Prepared, pla
     if !windows_ready(state, run, c, report.unlistable).await {
         return false;
     }
+    // Ohne das Recht kann Minecraft die Maus nicht im Fenster halten (sie wandert auf den nächsten Bildschirm).
+    if let Err(e) = windows::winsta::allow_cursor(&c.sid) {
+        gm.launcher_line(run, LogLevel::Warn, format!("Sandbox: Maus-Sperre im Fenster nicht freigegeben ({e}) – die Maus kann beim Umsehen aus dem Fenster wandern."));
+    }
     plan.env.extend(iso.env());
     grants::apply_isolated_props(&mut plan.args, &mut plan.display, &prep.resolved.main_class, &iso);
     true

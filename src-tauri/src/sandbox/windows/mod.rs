@@ -5,6 +5,7 @@ pub mod elevate;
 pub mod loopback;
 pub mod setup;
 pub mod spawn;
+pub mod winsta;
 #[cfg(test)]
 mod e2e;
 
